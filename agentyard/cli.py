@@ -1,0 +1,134 @@
+import argparse
+import json
+import sys
+from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime
+from pathlib import Path
+
+from agentyard import doctor
+from agentyard import report as reports
+from agentyard.agent import Stop, solve
+from agentyard.evals import runner, tasks
+from agentyard.kube import KubeError
+from agentyard.model import Model, ModelError, request_options
+from agentyard.sandbox import SandboxError, Tunnel, claim
+
+
+def main(argv=None) -> int:
+    parser = argparse.ArgumentParser(prog="agentyard", description="Run an agent whose tool calls all happen in isolated pods.")
+    commands = parser.add_subparsers(required=True)
+    commands.add_parser("doctor", help="check that the cluster really isolates").set_defaults(run=show_health)
+    p = commands.add_parser("exec", help="run one command in a fresh sandbox")
+    p.add_argument("command")
+    p.add_argument("--pool", default="warm")
+    p.add_argument("--timeout", type=float, default=60)
+    p.set_defaults(run=execute)
+    p = commands.add_parser("run", help="let the agent solve a task in a fresh sandbox")
+    p.add_argument("prompt")
+    p.add_argument("--file", action="append", default=[], help="copy this file into the workspace first (can be repeated)")
+    p.add_argument("--model", default="nanbeige", help="its file in models/, for the request settings (default: nanbeige)")
+    p.add_argument("--url", default="http://127.0.0.1:8080/v1", help="an OpenAI-compatible address (default: TierServe on this PC)")
+    p.set_defaults(run=run_agent)
+    p = commands.add_parser("tasks", help="check that each task can be solved, and is not solved by doing nothing")
+    p.add_argument("action", choices=["check"])
+    p.add_argument("--only", nargs="+", metavar="TASK")
+    p.add_argument("--parallel", type=int, default=2)
+    p.set_defaults(run=check_tasks)
+    p = commands.add_parser("eval", help="let a model try the tasks; started again with the same name, it continues")
+    p.add_argument("--name", required=True, help="the folder in runs/ for the results")
+    p.add_argument("--model", default="minicpm5", help="its file in models/ (default: minicpm5)")
+    p.add_argument("--url", default="http://127.0.0.1:8080/v1")
+    p.add_argument("--attempts", type=int, default=1)
+    p.add_argument("--parallel", type=int, default=1)
+    p.add_argument("--only", nargs="+", metavar="TASK")
+    p.set_defaults(run=evaluate)
+    p = commands.add_parser("report", help="compare runs")
+    p.add_argument("names", nargs="+", metavar="NAME")
+    p.set_defaults(run=report)
+    args = parser.parse_args(argv)
+    try:
+        return args.run(args)
+    except (KubeError, ModelError, SandboxError, ValueError, FileNotFoundError) as e:
+        print(f"error: {e}", file=sys.stderr)
+        return 1
+
+
+def show_health(_) -> int:
+    results = doctor.examine()
+    for result in results:
+        print(f"{'ok  ' if result.ok else 'FAIL'}  {result.name:15} {result.detail}")
+    return 0 if all(result.ok for result in results) else 1
+
+
+def execute(args) -> int:
+    with Tunnel() as tunnel, claim(tunnel, args.pool) as sandbox:
+        output = sandbox.run(args.command, args.timeout)
+    print(output.text, end="")
+    print(f"[exit code {output.exit_code}, {output.seconds:.2f} s, sandbox ready in {sandbox.claim_seconds:.2f} s]", file=sys.stderr)
+    return output.exit_code
+
+
+def run_agent(args) -> int:
+    model = Model(args.url, args.model, request_options(args.model))
+    log = Path("runs") / f"{datetime.now():%Y%m%d-%H%M%S}.jsonl"
+    log.parent.mkdir(exist_ok=True)
+    with log.open("w", encoding="utf-8") as file, Tunnel() as tunnel, claim(tunnel) as sandbox:
+
+        def tell(event):
+            file.write(json.dumps(event, ensure_ascii=False) + "\n")
+            file.flush()
+            if event["event"] == "tool":
+                print(f"> {event['name']} {event['arguments'][:300]}\n{event['content'][:600]}\n", file=sys.stderr)
+
+        for name in args.file:
+            sandbox.write(Path(name).name, Path(name).read_bytes())
+        result = solve(args.prompt, model, sandbox, log=tell)
+    print(result.answer)
+    spent = f"{result.steps} steps, {result.tokens_in} tokens read, {result.tokens_out} written, {result.seconds:.0f} s"
+    print(f"[{result.stop}{': ' + result.detail if result.detail else ''}; {spent}; log: {log}]", file=sys.stderr)
+    return 0 if result.stop is Stop.FINAL else 1
+
+
+def check_tasks(args) -> int:
+    chosen, wrong = tasks.load(only=args.only), 0
+    with Tunnel() as tunnel, ThreadPoolExecutor(args.parallel) as pool:
+        tries = [
+            (task, pool.submit(runner.attempt, task, 1, runner.oracle, tunnel), pool.submit(runner.attempt, task, 1, runner.null, tunnel))
+            for task in chosen
+        ]
+        for task, solution, nothing in tries:
+            solved, empty = solution.result(), nothing.result()
+            problems = [f"the solution does not pass: {solved['reason']}"] if not solved["passed"] else []
+            problems += (
+                ["doing nothing passes"] if empty["passed"] else [f"could not be checked: {empty['reason']}"] if empty["error"] else []
+            )
+            wrong += bool(problems)
+            print(f"{'FAIL' if problems else 'ok  '}  {task.id:26} {'; '.join(problems)}", flush=True)
+    print(f"{len(chosen) - wrong} of {len(chosen)} tasks are valid")
+    return 1 if wrong else 0
+
+
+def evaluate(args) -> int:
+    def say(row):
+        mark = "ERROR " if row["error"] else "solved" if row["passed"] else "failed"
+        print(
+            f"{mark}  {row['task']:26} #{row['attempt']}  {row['steps']:2} steps {row['tokens']:7,} tokens {row['seconds']:4.0f} s  {row['stop']}  {row['reason'][:90]}",
+            flush=True,
+        )
+
+    folder, model = Path("runs") / args.name, Model(args.url, args.model, request_options(args.model))
+    if broken := [f"{result.name}: {result.detail}" for result in doctor.examine() if not result.ok]:
+        raise KubeError("the cluster is not ready. " + "; ".join(broken))
+    with Tunnel() as tunnel:
+        runner.run(tasks.load(only=args.only), args.attempts, runner.with_model(model), tunnel, folder, args.parallel, say)
+    print("\n" + reports.table({args.name: reports.read(folder)}))
+    return 0
+
+
+def report(args) -> int:
+    print(reports.table({name: reports.read(Path("runs") / name) for name in args.names}))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

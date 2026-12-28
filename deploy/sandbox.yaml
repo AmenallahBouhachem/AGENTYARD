@@ -1,0 +1,110 @@
+# What a sandbox pod may do. cluster.py derives the "sandbox-open" control from this template, so the two cannot drift apart.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: agentyard
+  labels:
+    pod-security.kubernetes.io/enforce: restricted
+---
+apiVersion: extensions.agents.x-k8s.io/v1beta1
+kind: SandboxTemplate
+metadata:
+  name: sandbox
+  namespace: agentyard
+spec:
+  # Left out, the controller would allow the whole public internet.
+  networkPolicy:
+    ingress:
+      - from:
+          - namespaceSelector:
+              matchLabels:
+                kubernetes.io/metadata.name: agent-sandbox-system
+            podSelector:
+              matchLabels:
+                app: sandbox-router
+        ports:
+          - port: 8080 # files
+          - port: 9090 # commands
+    egress: []
+  podTemplate:
+    spec:
+      runtimeClassName: gvisor
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      restartPolicy: Never
+      terminationGracePeriodSeconds: 1
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      # Until our own image is published: the official Python image, with the sandbox server copied into it.
+      initContainers:
+        - name: install-sandboxd
+          image: registry.k8s.io/agent-sandbox/sandboxd:v1.0.15@sha256:07c096f2a246ed9ecac7af3311d6fe9d50faf3a9e654645abf1cbcce94fb471d
+          command: [cp, /usr/local/bin/sandboxd, /sandboxd/sandboxd]
+          securityContext: &locked
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          resources:
+            requests: { cpu: 50m, memory: 64Mi }
+            limits: { cpu: "1", memory: 256Mi }
+          volumeMounts:
+            - { name: sandboxd, mountPath: /sandboxd }
+      containers:
+        - name: sandbox
+          image: python:3.12-slim@sha256:df5f432ededef71dda688441d1e57f631b2427541ac6cce5cf65da41745d3f76
+          command: [/sandboxd/sandboxd, --root-dir=/workspace]
+          env:
+            - { name: HOME, value: /tmp }
+            - { name: PYTHONDONTWRITEBYTECODE, value: "1" }
+          ports:
+            - containerPort: 8080
+            - containerPort: 9090
+          readinessProbe:
+            httpGet:
+              path: /v1/health
+              port: 8080
+            periodSeconds: 1
+          securityContext: *locked
+          resources:
+            requests: { cpu: 250m, memory: 512Mi, ephemeral-storage: 256Mi }
+            limits: { cpu: "1", memory: 1Gi, ephemeral-storage: 1Gi }
+          volumeMounts:
+            - { name: workspace, mountPath: /workspace }
+            - { name: tmp, mountPath: /tmp }
+            - { name: sandboxd, mountPath: /sandboxd, readOnly: true }
+      volumes:
+        - name: workspace
+          emptyDir: { sizeLimit: 512Mi }
+        - name: tmp
+          emptyDir: { sizeLimit: 256Mi }
+        - name: sandboxd
+          emptyDir: { sizeLimit: 64Mi }
+---
+apiVersion: extensions.agents.x-k8s.io/v1beta1
+kind: SandboxWarmPool
+metadata:
+  name: warm
+  namespace: agentyard
+spec:
+  replicas: 2
+  updateStrategy:
+    type: Recreate
+  sandboxTemplateRef:
+    name: sandbox
+---
+# The same sandbox without any pod waiting, to measure what the warm pool saves.
+apiVersion: extensions.agents.x-k8s.io/v1beta1
+kind: SandboxWarmPool
+metadata:
+  name: cold
+  namespace: agentyard
+spec:
+  replicas: 0
+  sandboxTemplateRef:
+    name: sandbox

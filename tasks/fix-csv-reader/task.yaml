@@ -1,0 +1,6 @@
+category: fix
+prompt: |
+  An old program has its own reader for CSV lines, in reader.py, and it breaks on real files: names like "Ben Ali, Sami" are cut in two and
+  quotation marks end up in the data. Fix split_line() so that it follows the usual CSV rules: a field may stand in double quotes, a quoted
+  field may contain commas, and two double quotes inside it mean one. The program runs on a machine where the csv module is missing, so do
+  not import it.

@@ -1,0 +1,5 @@
+category: shell
+prompt: |
+  Nobody remembers how to make the yearly sales report. The programs that make it are in steps/, and sales.csv has the sales of 2026. Work out how
+  the programs belong together, run them, and save the printed report as report.txt. Its first line, the title, must be 'Sales 2026'.
+  Do not change the programs or sales.csv.

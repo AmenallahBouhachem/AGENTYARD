@@ -1,0 +1,8 @@
+category: shell
+prompt: |
+  Tidy up the folder logs/. The date of each log file is in its name.
+  1. Delete log files that are empty.
+  2. Compress every remaining log file from before 1 December 2026 with gzip: logs/web/2026-10-03.log becomes logs/web/2026-10-03.log.gz.
+  3. Leave everything else as it is.
+  4. Write report.txt with one line for each compressed file, sorted by path: the number of lines that contain ERROR in the log, one space, and
+  the path of the .gz file starting with logs/.

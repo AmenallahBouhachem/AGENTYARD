@@ -1,0 +1,5 @@
+category: data
+prompt: |
+  staff.csv has the hourly wage of each employee and hours.json the hours they worked on the six days of each week.
+  Hours beyond 40 in the same week are paid at one and a half times the wage.
+  Write pay.json with the total pay for each department over all weeks, for example {"office": 1234.5}.

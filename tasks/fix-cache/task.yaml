@@ -1,0 +1,5 @@
+category: fix
+prompt: |
+  The cache in cache.py is meant to keep the entries that were used most recently, but popular entries keep disappearing from it while old ones
+  stay. Sometimes it also holds more entries than its capacity allows. Find out why and fix it. Keep the names of the class and its methods;
+  replay() is used by other programs and must keep working.

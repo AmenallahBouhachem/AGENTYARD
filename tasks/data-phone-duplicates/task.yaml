@@ -1,0 +1,7 @@
+category: data
+prompt: |
+  contacts.csv is a phone list that several people filled in, so the same phone number is written in different ways. All numbers are Tunisian:
+  8 digits, sometimes with the country code 216 in front. Different people can have the same name.
+  How many different phone numbers are in the list, and which rows are repeats? Write unique.csv with the same two columns and one row for each
+  number, written as 8 digits, in the order in which the numbers first appear. Any of the spellings of the name is fine.
+  Finish with the number of different phone numbers.

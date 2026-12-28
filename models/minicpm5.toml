@@ -1,0 +1,36 @@
+# MiniCPM5-15B-A2.5B in 3.5 bits on a 4 GB GPU, with the settings TierServe's planner chose for 5 GB of free RAM.
+#   tierserve serve models/minicpm5.toml --run main
+# TIERSERVE_DATA is the folder that holds TierServe's models and engines.
+[model]
+path = "$TIERSERVE_DATA/models/minicpm5/MiniCPM5-15B-A2.5B-IQ3_XXS.gguf"
+
+[base]
+context = 32768
+kv = "q8_0"
+threads = 6
+spare_ram_gb = 0.5
+expert_layers_on_gpu = 5
+
+[[run]]
+name = "main"
+moe_cache_mib = 479
+moe_cache_cpu_share = 0.5
+
+# With the cluster running, a PC with 16 GB has no room for more than this.
+[[run]]
+name = "low-ram"
+context = 16384
+expert_layers_on_gpu = 8
+moe_cache_mib = 154
+moe_cache_cpu_share = 0.5
+spare_ram_gb = 0.2
+
+# What AgentYard sends with every request. llama.cpp's own min_p can make this model repeat itself.
+[request]
+temperature = 0.7
+top_p = 0.8
+top_k = 20
+min_p = 0.0
+
+[request.chat_template_kwargs]
+enable_thinking = false

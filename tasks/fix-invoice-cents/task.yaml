@@ -1,0 +1,5 @@
+category: fix
+prompt: |
+  The totals on our invoices are sometimes one cent off compared to the accountant's, who rounds each line to the cent, with half a cent going
+  up, and then adds the tax to the sum of the lines, rounded the same way. Fix invoice.py so that it always agrees with the accountant.
+  Prices and the tax rate are given as text. The result must stay text with two decimals. 'python example.py' prints an invoice.

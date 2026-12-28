@@ -1,1 +1,84 @@
-# AGENTYARD
+# AgentYard
+
+**An agent runtime on Kubernetes where all code written by a model runs in an isolated gVisor pod.**
+
+A model's tool calls are code nobody has read. AgentYard never runs them on your machine: each task gets its own pod from a
+warm pool, with its own kernel, no network, no credentials and hard limits. The pod is deleted when the task ends.
+
+> Work in progress. The runtime, the security tests and a suite of 20 tasks work. Results and the regression gate in CI come next.
+
+```
+  agentyard run ──► agent loop ◄──► model (OpenAI-compatible, runs locally)
+                       │ tool calls: run_python, shell, files
+                       ▼
+                 router ──► gVisor pod: no network, not root, read-only system, 1 CPU, 1 GB
+                              ▲
+                    warm pool of started pods (kubernetes-sigs/agent-sandbox)
+```
+
+The agent and the model stay outside. The pod only ever receives commands and files.
+
+## Try it
+
+You need Docker with cgroup v2 (on Windows: `wsl --update`) and [uv](https://docs.astral.sh/uv/). Everything else is downloaded
+into this folder, pinned and checked, and the cluster has its own configuration file, so other clusters are not touched.
+
+```
+uv run deploy/cluster.py up        # about 3 minutes
+uv run agentyard doctor            # does it really isolate?
+uv run agentyard exec "uname -r"   # a command in a fresh sandbox
+uv run deploy/cluster.py down
+```
+
+With a model behind an OpenAI-compatible address, for example [TierServe](https://github.com/AmenallahBouhachem/TIERSERVE):
+
+```
+uv run agentyard run "Fix slug.py so that check_slug.py passes" --file examples/slug.py --file examples/check_slug.py
+```
+
+## Does the agent get better or worse?
+
+20 tasks written for this project: data analysis, broken Python programs, file conversion and shell work. Each try runs in a fresh pod.
+The result is then checked **in a second pod that the agent has never been in**, by a script it never sees. The agent's code runs there
+only as a child process, so it can fail but it cannot declare itself right.
+
+```
+uv run agentyard tasks check                                   # solutions pass, doing nothing fails
+uv run agentyard eval --name first --model minicpm5 --attempts 3
+uv run agentyard report first
+```
+
+Every rate comes with a 95% interval that resamples tasks, not tries: ten tries on one task are not ten tasks. Tries that fail because
+of the infrastructure are listed separately and never counted against the agent.
+
+## What a sandbox cannot do
+
+Twelve attacks run from inside a real pod (`uv run pytest security -m cluster`). Each network attack is first shown to work in the
+same pod without the network policy, because a blocked attack proves nothing if it never worked.
+
+| Attack | Result |
+|---|---|
+| Find a service account token | there is none |
+| Reach the internet, the Kubernetes API, the metadata address or another sandbox | blocked |
+| Write outside `/workspace` and `/tmp` | refused |
+| Become root through a setuid program | refused |
+| Use up memory, processes or disk | that pod is stopped, its neighbours and the node keep working |
+| Run forever | stopped at the time limit |
+| Reach the host's kernel | the pod talks to gVisor's |
+
+## Found on the way
+
+- **gVisor pods could use swap past their memory limit.** Kubernetes forbids swap for the container's cgroup, but gVisor runs in the
+  pod's cgroup, where nothing forbids it. A pod limited to 1 GB could hold 2 GB. `cluster.py` closes this for the whole node.
+- **kind's own network plugin allows everything when it cannot enforce a policy.** This happens without an error on older WSL
+  kernels. So the cluster uses Calico, and `doctor` tests a blocked connection instead of trusting the configuration.
+
+## Development
+
+```
+uv run pytest                        # no cluster and no model needed
+uv run pytest tests -m cluster       # against the running cluster
+uv run pytest security -m cluster    # the attacks
+```
+
+Licence: [MIT](LICENSE).

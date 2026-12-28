@@ -1,0 +1,5 @@
+category: data
+prompt: |
+  stock.json is what a shop had of each item at the end of January 2026. movements.csv lists what came in and went out in February, in no particular order.
+  Some items must have been counted wrongly, because their stock falls below zero at the end of some day.
+  Write below_zero.json with those items and the first day on which it happens, for example {"item-x": "2026-02-09"}.

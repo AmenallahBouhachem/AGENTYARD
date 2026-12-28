@@ -1,0 +1,4 @@
+category: fix
+prompt: |
+  The web shop builds page addresses with slug() from slug.py, and they come out wrong: some start with a dash or have two dashes in a row,
+  and some are longer than allowed. Make slug() do what its description says. 'python check_slug.py' shows some examples.

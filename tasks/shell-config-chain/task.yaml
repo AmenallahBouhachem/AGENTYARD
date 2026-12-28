@@ -1,0 +1,6 @@
+category: shell
+prompt: |
+  The program in this folder reads main.conf. A line 'include FILE' continues reading in that file (the path is relative to the file that contains
+  the line) and then goes on after it. A later value of a name replaces an earlier one. '$NAME' inside a value stands for the value that NAME has
+  at that moment. Lines that start with # are ignored.
+  Which values does the program end up with? Write them to final.txt, one NAME=value for each name, sorted by name.

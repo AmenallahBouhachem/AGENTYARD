@@ -1,0 +1,5 @@
+category: transform
+prompt: |
+  suppliers.md contains tables. Convert the first one to suppliers.csv.
+  In Markdown, \| inside a cell is a normal | character. Remove the spaces around each cell, keep everything else as it is, and quote cells where
+  CSV needs it. The first line of the CSV file is the header of the table.

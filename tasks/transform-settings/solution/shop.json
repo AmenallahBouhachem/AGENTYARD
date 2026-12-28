@@ -1,0 +1,28 @@
+{
+ "server": {
+  "host": "0.0.0.0",
+  "port": 8080,
+  "debug": false
+ },
+ "database": {
+  "primary": {
+   "url": "postgres://db:5432/shop?a=b;c=d",
+   "pool": 20,
+   "timeout": 2.5
+  },
+  "replica": {
+   "url": "postgres://replica:5432/shop",
+   "readonly": true
+  }
+ },
+ "theme": {
+  "name": "Dark Blue",
+  "colour": "#336699",
+  "version": "007"
+ },
+ "mail": {
+  "from": "shop@example.com",
+  "subject": "Your order: \"thank you\"",
+  "reply_to": ""
+ }
+}

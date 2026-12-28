@@ -1,0 +1,5 @@
+category: data
+prompt: |
+  orders.csv and customers.json belong to a small shop. The status column was typed by hand.
+  For which city is the total amount of paid orders the highest, and how much is it? Ignore orders of customers who are not in customers.json.
+  Finish with the city and the total with two decimals.

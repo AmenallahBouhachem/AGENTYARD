@@ -1,0 +1,5 @@
+category: data
+prompt: |
+  payments.csv lists payments in January 2026 in four currencies. rates.csv says how many Tunisian dinars (TND) one unit of a foreign currency
+  was worth. There are no rates for weekends: then the last rate before that day counts.
+  What is the total of all payments in TND? Finish with the total, rounded to two decimals.

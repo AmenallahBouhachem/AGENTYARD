@@ -1,0 +1,4 @@
+category: transform
+prompt: |
+  access.log is the log of a web server. Write errors.json: an object that maps each minute, written like "10:03", to the number of requests in
+  that minute that were answered with a 5xx status. Leave out minutes without such an answer.

@@ -1,0 +1,5 @@
+category: data
+prompt: |
+  marks.csv has the marks (0 to 20) of four classes in two terms. Some were typed with a decimal comma, and absent pupils have no mark.
+  Which class improved its median mark the most from term 1 to term 2, and what is its median in term 2?
+  Finish with the class and that median.

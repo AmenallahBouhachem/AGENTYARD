@@ -1,0 +1,28 @@
+[project]
+name = "agentyard"
+version = "0.1.0"
+description = "Agent runtime on Kubernetes: every tool call runs in an isolated gVisor pod, and evals gate regressions in CI."
+readme = "README.md"
+requires-python = ">=3.12"
+license = "MIT"
+dependencies = ["certifi>=2026.1", "httpx>=0.28", "k8s-agent-sandbox[grpc]==1.0.15", "numpy>=2", "pyyaml>=6"]
+
+[project.scripts]
+agentyard = "agentyard.cli:main"
+
+[dependency-groups]
+dev = ["pytest>=8", "ruff>=0.8"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["deploy", "tests"]
+addopts = "-m 'not cluster'"
+markers = ["cluster: needs the running test cluster"]
+
+[tool.ruff]
+extend-exclude = ["examples", "tasks"]
+line-length = 140

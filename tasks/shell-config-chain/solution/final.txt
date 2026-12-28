@@ -1,0 +1,8 @@
+HOST=shop.example
+LEVEL=warning
+LOGS=/srv/intern/logs/debug
+NAME=main
+PORT=8080
+ROOT=/srv/intern
+TEAM=blue
+URL=http://intern:8080/

@@ -1,0 +1,26 @@
+# Creates the same cluster as on a laptop, on a clean Linux machine, and checks that it isolates.
+name: cluster
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [deploy/**, agentyard/kube.py, agentyard/doctor.py, .github/workflows/cluster.yml]
+permissions:
+  contents: read
+jobs:
+  doctor:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with: { persist-credentials: false }
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - run: uv run python -u deploy/cluster.py up
+      - run: uv run agentyard doctor
+      - name: What the cluster says
+        if: failure()
+        run: |
+          export KUBECONFIG=.kube/config PATH="$PWD/.tools:$PATH"
+          kubectl get pods -A -o wide
+          kubectl get events -A --sort-by=.lastTimestamp | tail -40
+          docker exec agentyard-control-plane journalctl -u containerd --no-pager | grep -i runsc | tail -30

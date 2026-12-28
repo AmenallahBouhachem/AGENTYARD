@@ -1,0 +1,5 @@
+category: data
+prompt: |
+  readings.csv holds temperatures from several sensors. Each sensor should report every 5 minutes, but sometimes it is silent for a while.
+  Which sensor had the longest silence between two of its readings, and how many minutes did it last?
+  Finish with the sensor's name and the number of minutes.

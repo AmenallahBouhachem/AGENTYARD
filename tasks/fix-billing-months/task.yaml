@@ -1,0 +1,5 @@
+category: fix
+prompt: |
+  Customers complain about their subscription dates. Someone who starts on 31 January is billed on strange days afterwards, and the program
+  crashes for some customers. Fix billing.py. The rule: a payment is due on the same day of each month as the start, or on the last day of a
+  month that is too short. A start on the 31st must be the 31st again whenever the month allows it.

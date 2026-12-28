@@ -1,0 +1,8 @@
+category: transform
+prompt: |
+  Convert the settings file shop.ini to shop.json.
+  - A section with a dot in its name becomes an object inside an object: [database.primary] is database -> primary.
+  - Whole numbers and decimal numbers become numbers, but a value with a leading zero such as 007 stays text.
+  - yes and no become true and false. An empty value becomes an empty text.
+  - A value that stands completely in double quotes loses them. Everything else stays text exactly as it is.
+  - Lines that start with ; or # are comments.

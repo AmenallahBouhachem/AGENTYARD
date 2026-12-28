@@ -1,0 +1,26 @@
+# Nanbeige4.3-3B, a looped model that fits on a 4 GB GPU: it needs almost no RAM, so the cluster can run next to it.
+#   tierserve serve models/nanbeige.toml --run main
+# TIERSERVE_DATA is the folder that holds TierServe's models and engines.
+[model]
+path = "$TIERSERVE_DATA/models/nanbeige/Nanbeige4.3-3B-Q4_K_M.gguf"
+
+[base]
+context = 12288
+threads = 6
+spare_ram_gb = 0.5
+# The format this file was trained for. It runs its layers twice, so its cache is twice as large as usual.
+extra = ["-ctk", "q5_1", "-ctv", "q5_1"]
+
+[[run]]
+name = "main"
+
+# What AgentYard sends with every request, as the model card recommends for tool use.
+[request]
+temperature = 1.0
+top_p = 0.95
+top_k = 20
+
+[request.chat_template_kwargs]
+enable_thinking = false
+preserve_thinking = true
+tool_call_format = "xml"
