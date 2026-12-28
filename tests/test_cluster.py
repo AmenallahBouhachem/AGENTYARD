@@ -45,6 +45,13 @@ def test_the_control_template_differs_only_in_its_network_policy():
     assert set(locked) ^ set(opened) == {"networkPolicy", "networkPolicyManagement"}
 
 
+def test_three_waiting_sandboxes_fit_on_a_small_ci_machine():
+    """Two processors, of which the cluster itself reserves about 1.2."""
+    pod = by("SandboxTemplate", "sandbox", SANDBOX)["spec"]["podTemplate"]["spec"]
+    asked = max(int(c["resources"]["requests"]["cpu"].removesuffix("m")) for c in pod["containers"] + pod["initContainers"])
+    assert 3 * asked <= 400
+
+
 def test_the_node_registers_gvisor_and_limits_processes():
     assert "runtimes.runsc" in KIND["containerdConfigPatches"][0]
     assert KIND["networking"]["disableDefaultCNI"] is True

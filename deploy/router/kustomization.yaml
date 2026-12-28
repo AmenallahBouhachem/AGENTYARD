@@ -10,6 +10,11 @@ resources:
 images:
   - name: registry.k8s.io/agent-sandbox/sandbox-router-go
     newTag: v1.0.15
+patches:
+  - target: { kind: Deployment, name: sandbox-router }
+    patch: |
+      - { op: replace, path: /spec/template/spec/containers/0/resources/requests/cpu, value: 50m }
+      - { op: replace, path: /spec/template/spec/containers/0/resources/requests/memory, value: 64Mi }
 replicas:
   - name: sandbox-router
     count: 1
