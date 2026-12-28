@@ -2,9 +2,12 @@
 
 import hashlib
 import platform
+import shutil
 import ssl
 import subprocess
+import time
 import urllib.request
+from http.client import HTTPException
 from pathlib import Path
 
 import certifi
@@ -13,6 +16,7 @@ ROOT = Path(__file__).parents[1]
 KUBECONFIG = ROOT / ".kube" / "config"  # never the user's own file, so no other cluster can be reached by accident
 CACHE = ROOT / ".tools"
 NAMESPACE = "agentyard"
+WAITS = (2, 10, 30)  # seconds before a failed download is tried again
 
 _KIND = "https://github.com/kubernetes-sigs/kind/releases/download/v0.33.0/kind-"
 _KUBECTL = "https://dl.k8s.io/release/v1.37.4/bin/"
@@ -45,14 +49,20 @@ def download(url: str, target: Path, checksum: str) -> Path:
     target.parent.mkdir(parents=True, exist_ok=True)
     partial = target.with_name(target.name + ".part")
     trusted = ssl.create_default_context(cafile=certifi.where())  # Windows' own list can hold expired copies of valid roots
-    with urllib.request.urlopen(url, timeout=60, context=trusted) as reply, partial.open("wb") as file:
-        while block := reply.read(1 << 20):
-            file.write(block)
-    if not right(partial):
-        partial.unlink()
-        raise KubeError(f"{url} does not have the expected checksum")
-    partial.replace(target)
-    return target
+    for wait in (*WAITS, None):
+        try:
+            with urllib.request.urlopen(url, timeout=60, context=trusted) as reply, partial.open("wb") as file:
+                shutil.copyfileobj(reply, file, 1 << 20)
+            problem = "" if right(partial) else "it does not have the expected checksum"  # also when the connection broke off
+        except (OSError, HTTPException) as e:
+            problem = str(e)
+        if not problem:
+            partial.replace(target)
+            return target
+        partial.unlink(missing_ok=True)
+        if wait:
+            time.sleep(wait)
+    raise KubeError(f"{url} could not be downloaded: {problem}")
 
 
 def tool(name: str) -> str:

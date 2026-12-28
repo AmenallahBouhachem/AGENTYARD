@@ -68,6 +68,13 @@ def test_the_node_registers_gvisor_and_limits_processes():
     assert yaml.safe_load(KIND["kubeadmConfigPatches"][0])["podPidsLimit"] == 1024
 
 
+def test_every_file_of_the_router_is_checked_and_local():
+    """kubectl would fetch an address by itself: once, and without a checksum."""
+    used = yaml.safe_load((cluster.DEPLOY / "router" / "kustomization.yaml").read_text(encoding="utf-8"))["resources"]
+    assert set(used) == set(cluster.ROUTER_SHA256)
+    assert all("/" not in name for name in used)
+
+
 def test_a_stopped_node_is_started_again(monkeypatch):
     calls = []
     monkeypatch.setattr(cluster, "tool", lambda name: name)

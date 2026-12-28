@@ -1,8 +1,32 @@
 import hashlib
+import urllib.error
+import urllib.request
 
 import pytest
 
 from agentyard import kube
+
+
+@pytest.fixture(autouse=True)
+def waits(monkeypatch):
+    seen = []
+    monkeypatch.setattr(kube.time, "sleep", seen.append)
+    return seen
+
+
+def test_a_download_that_fails_is_tried_again(tmp_path, monkeypatch, waits):
+    source, answers = tmp_path / "source", [urllib.error.URLError("busy"), TimeoutError("slow")]
+    source.write_bytes(b"tool")
+    real = urllib.request.urlopen
+    monkeypatch.setattr(kube.urllib.request, "urlopen", lambda *a, **k: (_ for _ in ()).throw(answers.pop()) if answers else real(*a, **k))
+    assert kube.download(source.as_uri(), tmp_path / "tool", hashlib.sha256(b"tool").hexdigest()).read_bytes() == b"tool"
+    assert len(waits) == 2
+
+
+def test_a_download_that_never_works_says_which_one(tmp_path, waits):
+    with pytest.raises(kube.KubeError, match="missing"):
+        kube.download((tmp_path / "missing").as_uri(), tmp_path / "tool", "0" * 64)
+    assert waits == list(kube.WAITS)
 
 
 def test_download_keeps_a_file_with_the_right_checksum(tmp_path):

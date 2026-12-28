@@ -7,6 +7,7 @@ uv run deploy/cluster.py down
 import argparse
 import copy
 import json
+import shutil
 import sys
 import tarfile
 import time
@@ -27,6 +28,14 @@ CALICO = "https://raw.githubusercontent.com/projectcalico/calico/v3.33.1/manifes
 CALICO_SHA256 = "3368e62807b949438842e31f46c9b6df741731b4c755d0a622dd062b2cb20495"
 AGENT_SANDBOX = "https://github.com/kubernetes-sigs/agent-sandbox/releases/download/v1.0.15/sandbox-with-extensions.yaml"
 AGENT_SANDBOX_SHA256 = "96f2fdcbb84597aebf74dfeff190cb14e1c73ac249f52f01e13d64e99c7ca360"
+ROUTER = "https://raw.githubusercontent.com/kubernetes-sigs/agent-sandbox/v1.0.15/sandbox-router/deploy/"
+ROUTER_SHA256 = {
+    "serviceaccount.yaml": "c4e3cc5231e9dc04ae8a7cd7414fc25bd385410289311aa2908735f276111c65",
+    "rbac.yaml": "5d96efd0ab305d614812ad2204bd53f250ffd0e8739281827fb5f9c4448be242",
+    "deployment.yaml": "88162fce2a107cb987fd506937597a1ad8f71c16a3e576e1974d3cf05355f55a",
+    "service.yaml": "e83393378f862434f473582b0a0053affccf74528b5159623207fb0066b3ce5c",
+    "networkpolicy.yaml": "45742f8ef90fd8a52e33517e97f623d09dc39f2fcca5b320f33fb826c7fe5703",
+}
 
 
 def with_pod_network(manifest: str, cidr: str) -> str:
@@ -97,7 +106,11 @@ def install_network() -> None:
 
 def install_agent_sandbox() -> None:
     apply(download(AGENT_SANDBOX, CACHE / "agent-sandbox.yaml", AGENT_SANDBOX_SHA256).read_text(encoding="utf-8"))
-    apply(kubectl("kustomize", DEPLOY / "router"))
+    router = CACHE / "router"  # next to each other, because kustomize reads nothing outside its own folder
+    for name, checksum in ROUTER_SHA256.items():
+        download(ROUTER + name, router / name, checksum)
+    shutil.copy(DEPLOY / "router" / "kustomization.yaml", router)
+    apply(kubectl("kustomize", router))
     kubectl("wait", "deployment", "--all", "-n", "agent-sandbox-system", "--for=condition=Available", "--timeout=300s", timeout=320)
 
 
