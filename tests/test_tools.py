@@ -36,6 +36,8 @@ def test_files():
         ("shell", {"command": "ls", "sudo": True}, "sudo"),
         ("files", {"action": "delete", "path": "a"}, "action"),
         ("files", {"action": "write", "path": "a"}, "content"),
+        ("files", {"action": "read", "path": "/workspace"}, "is a folder"),
+        ("files", {"action": "read", "path": "/etc/passwd"}, "outside"),
     ],
 )
 def test_wrong_arguments_are_explained_and_nothing_runs(name, arguments, message):

@@ -1,5 +1,6 @@
 import io
 import json
+import subprocess
 import tarfile
 import threading
 from contextlib import contextmanager
@@ -176,3 +177,11 @@ def test_the_oracle_leaves_the_solution_and_the_null_agent_leaves_nothing(monkey
     assert "agent/answer.txt" not in used[1].files
     assert "agent/out.txt" not in used[3].files
     assert used[3].files["answer.txt"] == b""
+
+
+def test_no_file_of_a_task_is_ignored_by_git():
+    """A rule such as *.log would leave holes in the tasks of everybody who clones the project."""
+    ignored = subprocess.run(
+        ["git", "status", "--short", "--ignored", "tasks", "examples"], capture_output=True, text=True, check=True, cwd=tasks.FOLDER.parent
+    )
+    assert [line for line in ignored.stdout.splitlines() if line.startswith("!!") and "__pycache__" not in line] == []

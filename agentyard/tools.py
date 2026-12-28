@@ -3,7 +3,7 @@
 import json
 import shlex
 
-from agentyard.sandbox import Output, Sandbox
+from agentyard.sandbox import Output, Sandbox, inside
 
 TIMEOUT = 60
 
@@ -80,6 +80,8 @@ def _shell(sandbox: Sandbox, command: str) -> str:
 
 
 def _files(sandbox: Sandbox, action: str, path: str, content: str | None = None) -> str:
+    if action != "list" and inside(path) == "/":
+        raise ValueError(f"{path} is a folder, not a file; use the action list")
     if action == "write":
         if content is None:
             raise ValueError("the argument content is missing")

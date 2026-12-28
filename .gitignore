@@ -227,3 +227,6 @@ PROJECT_1_AGENTYARD.md
 .kube/
 .tools/
 runs/
+# Log files are part of some tasks
+!examples/*.log
+!tasks/**/*.log
