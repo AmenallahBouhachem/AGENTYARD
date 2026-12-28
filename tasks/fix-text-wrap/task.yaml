@@ -1,0 +1,4 @@
+category: fix
+prompt: |
+  The receipts of our till look wrong: words are missing at the end of long texts, some lines are wider than the paper, and empty lines appear at
+  the top. The text is broken into lines by wrap() in receipt.py. Make it do what its description says. 'python receipt.py' prints an example.

@@ -1,0 +1,11 @@
+--- a/shop.conf
++++ b/shop.conf
+@@ -1,6 +1,7 @@
+ name = Shop
+-colour = blue
++colour = green
+ size = 12
++font = small
+ 
+ [till]
+ printer = new

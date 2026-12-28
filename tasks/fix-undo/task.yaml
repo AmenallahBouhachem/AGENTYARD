@@ -1,0 +1,5 @@
+category: fix
+prompt: |
+  In our drawing program, undo and redo do strange things: after an undo and a new change, redo brings back old shapes, and undoing everything makes
+  the program crash. The history is in history.py. Fix it. run() is used by the program and must keep its name and what it returns: the
+  content after each step. Undo with nothing to undo, or redo with nothing to redo, simply changes nothing.

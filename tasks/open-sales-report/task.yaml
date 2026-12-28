@@ -1,0 +1,13 @@
+category: open
+prompt: |
+  sales.csv has the monthly sales of a small shop in 2026, in dinars. Its owner is not good with numbers and asks: "How was my year, and what should I do?"
+  Write report.md for the owner: at most 250 words, in plain language, with the most important findings and one or two concrete suggestions.
+  Mention anything in the data that the owner should check.
+rubric:
+  - "Gives the total sales of the year, which are 55,553 dinars (rounding is fine)."
+  - "Says that March was the best month, or that dates sold unusually well in March (they made 2,273 dinars then)."
+  - "Says that soap went down over the year (from 617 dinars in January to 205 in December)."
+  - "Says that olive oil brought in the most money of all products (26,761 dinars in the year), or that it grew over the year."
+  - "Points out that August has no sales at all, and does not simply treat it as a bad month: it says that this must be explained or checked, for example missing data or a closed shop."
+  - "Gives at least one concrete suggestion that follows from these numbers."
+  - "Has at most 280 words."

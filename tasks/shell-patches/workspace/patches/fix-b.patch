@@ -1,0 +1,9 @@
+--- a/shop.conf
++++ b/shop.conf
+@@ -1,5 +1,5 @@
+ name = shop
+-colour = red
++colour = blue
+ size = 10
+ 
+ [till]

@@ -46,8 +46,8 @@ class Model:
         self._url, self._name, self._options = url.rstrip("/"), name, options or {}
         self._http = httpx.Client(transport=transport, trust_env=False)
 
-    def ask(self, messages: list[dict], tools: list[dict], timeout: float = 600) -> Reply:
-        request = {"model": self._name, "messages": messages, **self._options} | ({"tools": tools} if tools else {})
+    def ask(self, messages: list[dict], tools: list[dict], timeout: float = 600, more: dict | None = None) -> Reply:
+        request = {"model": self._name, "messages": messages, **self._options, **(more or {})} | ({"tools": tools} if tools else {})
         started = time.monotonic()
         answer = self._send(request, timeout)
         choice, usage = answer["choices"][0], answer.get("usage", {})

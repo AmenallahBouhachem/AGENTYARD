@@ -1,0 +1,12 @@
+22:19 nour: customers write that the shop does not open. anybody?
+22:21 karim: looking. maybe the bank again? it was slow
+22:25 karim: no, bank is fine since 22:09. must be something else
+22:33 leila: database says all connections are in use. my change in 4.2 opens one for every product picture and never closes it, sorry!!
+22:35 karim: ok so we go back to 4.1. i cannot find the password for the deploy tool
+22:46 karim: got it from the safe. starting
+22:49 karim: shop is back
+22:52 nour: how many orders did we lose?
+22:53 karim: no idea, we would have to compare with last week. nour can you do that on monday?
+22:54 nour: yes
+22:55 leila: i will fix 4.2 and add a test that counts the connections, before wednesday
+22:57 karim: and i put the password where everybody on duty can find it. tomorrow

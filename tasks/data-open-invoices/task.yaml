@@ -1,0 +1,6 @@
+category: data
+prompt: |
+  invoices.csv lists our invoices of 2026. payments.csv lists what customers paid. They typed the invoice number by hand, so F-2026-007 may appear
+  as "f2026-007", "invoice F-2026-007", "F 2026 007" or "F-2026/7". Some customers paid in two parts, some paid only a part, some nothing.
+  Write open.csv with the columns invoice and missing: one row for each invoice that is not fully paid, with the amount that is still missing, in the
+  order of the invoice numbers. Finish with the total amount that is missing.

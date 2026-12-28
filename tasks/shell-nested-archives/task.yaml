@@ -1,0 +1,6 @@
+category: shell
+prompt: |
+  Somewhere in backup.zip there is a letter with our licence code. The letter says "The licence code is", followed by the code. Archives are packed
+  inside archives, and some of them have the wrong ending or none.
+  Write code.txt with the code only, and path.txt with the way to the letter: the names of all archives and the file, joined with " > ", starting with
+  backup.zip. For names inside an archive, use the whole path in that archive, for example: backup.zip > a/b.tar > c/letter.txt

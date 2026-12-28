@@ -17,6 +17,7 @@ jobs:
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
       - run: uv run python -u deploy/cluster.py up
       - run: uv run agentyard doctor
+      - run: uv run agentyard exec "uname -r"
       - name: Commands, files and agents in real pods
         run: uv run pytest tests -m cluster -v
       - name: The attacks

@@ -1,0 +1,9 @@
+category: transform
+prompt: |
+  Convert agenda.txt to an iCalendar file agenda.ics, with one VEVENT for each entry in the same order.
+  - Every VEVENT has UID (different for each), DTSTAMP, DTSTART, DTEND and SUMMARY, and LOCATION if the entry has a place, which stands after the @.
+  - Write times as local times without a time zone, like DTSTART:20270104T090000.
+  - An entry without an end takes 30 minutes. One that ends earlier than it starts ends on the next day.
+  - "all day" becomes DTSTART;VALUE=DATE:20270105 and DTEND;VALUE=DATE: with the day after.
+  - In texts, iCalendar needs a backslash before each comma and semicolon.
+  - The file starts with BEGIN:VCALENDAR, VERSION:2.0 and a PRODID line, and ends with END:VCALENDAR.

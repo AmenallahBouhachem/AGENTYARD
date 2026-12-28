@@ -1,0 +1,7 @@
+category: transform
+prompt: |
+  Convert orders.json to orders.csv, one row for each order, in the same order.
+  - An object inside an object becomes columns with a dot: customer -> address -> city is the column customer.address.city.
+  - The columns are all names that appear in any order, sorted alphabetically. If an order does not have one, the cell is empty. null is empty too.
+  - The entries of a list are joined with | in one cell. An entry that is an object is written as JSON with sorted keys, like {"item": "tea", "n": 2}.
+  - true and false are written in small letters.

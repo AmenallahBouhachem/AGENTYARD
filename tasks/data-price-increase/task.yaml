@@ -1,0 +1,6 @@
+category: data
+prompt: |
+  old.txt and new.csv are price lists of the same shop from two programs. old.txt writes prices the German way: 1.234,50 is one thousand two
+  hundred thirty-four and a half. new.csv writes 1234.50. Some products are only in one of the lists.
+  Which products became more than 10% more expensive? Write increases.csv with the columns product and percent (rounded to one decimal), the largest
+  increase first, and products with the same rounded percentage in the order of their names. Finish with the number of these products.

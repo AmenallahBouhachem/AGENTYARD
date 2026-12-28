@@ -42,6 +42,11 @@ class Pod:
     def write(self, path, content):
         self.files[path] = content if isinstance(content, bytes) else content.encode()
 
+    def read(self, path, limit=0):
+        if path not in self.files:
+            raise ValueError("not found")
+        return self.files[path]
+
     def pack(self):
         return tasks.pack_files({name: content for name, content in self.files.items()})
 
@@ -70,6 +75,21 @@ def test_a_task_is_read_from_its_folder(suite):
         ("alpha", "data", "do alpha", 600),
         ("beta", "data", "do beta", 600),
     ]
+
+
+def test_a_run_remembers_what_it_was_made_with(tmp_path):
+    made = runner.made_with("minicpm5", minutes=30)
+    assert (made["model"], made["minutes"]) == ("minicpm5", 30)
+    assert len(made["commit"]) >= 40
+    assert "agentyard-sandbox@sha256:" in made["image"]
+
+
+def test_a_slow_machine_can_give_every_task_more_time(suite, monkeypatch):
+    seen = []
+    monkeypatch.setattr(runner.agents, "solve", lambda prompt, model, sandbox, limits, log: seen.append(limits.seconds))
+    runner.with_model(None)(suite[0], None, None)
+    runner.with_model(None, minutes=30)(suite[0], None, None)
+    assert seen == [600, 1800]
 
 
 def test_any_change_to_a_task_changes_its_version(tmp_path, suite):
@@ -106,6 +126,31 @@ def test_the_check_happens_in_another_pod_with_only_the_results(monkeypatch, sui
     assert used[1].files["original/in.txt"] == b"in"
     assert used[1].files["answer.txt"] == b"the answer"
     assert (row["task"], row["attempt"], row["passed"], row["stop"], row["tokens"], row["error"]) == ("alpha", 2, True, "final", 15, False)
+
+
+@pytest.fixture
+def open_task(tmp_path):
+    folder = tmp_path / "written" / "open-a"
+    (folder / "workspace").mkdir(parents=True)
+    (folder / "solution").mkdir()
+    (folder / "workspace" / "in.txt").write_text("in")
+    (folder / "solution" / "report.md").write_text("a good report")
+    (folder / "task.yaml").write_text("category: open\nprompt: explain\nrubric: [is right]\n")
+    return tasks.load(tmp_path / "written")[0]
+
+
+def test_an_open_answer_is_kept_for_the_judge(monkeypatch, open_task, tmp_path):
+    with pods(monkeypatch) as used:
+        row = runner.attempt(open_task, 2, runner.oracle, "tunnel", tmp_path / "run")
+    assert len(used) == 1  # nothing to run, so no second pod
+    assert (row["passed"], row["error"]) == (None, False)
+    assert (tmp_path / "run" / "answers" / "open-a-2.md").read_text() == "a good report"
+
+
+def test_no_report_is_a_fail_without_asking_the_judge(monkeypatch, open_task, tmp_path):
+    with pods(monkeypatch):
+        row = runner.attempt(open_task, 1, runner.null, "tunnel", tmp_path / "run")
+    assert (row["passed"], row["reason"]) == (False, "there is no report.md")
 
 
 def test_a_failed_check_tells_why(monkeypatch, suite):

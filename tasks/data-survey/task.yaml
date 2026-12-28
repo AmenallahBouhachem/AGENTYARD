@@ -1,0 +1,6 @@
+category: data
+prompt: |
+  survey.csv holds the answers to "What matters to you in a shop?". People could name several things, which are separated by semicolons. Some
+  wrote the same thing twice, which counts once. People who named nothing did not answer the question.
+  Look only at the people from Sfax who answered. Write shares.json: for each thing, the percentage of these people who named it, rounded to one
+  decimal, for example {"price": 41.2, ...}. Use lower case names.

@@ -1,0 +1,13 @@
+{
+ "title": "Boutique",
+ "cart": {
+  "empty": "",
+  "items": "articles",
+  "pay": "Payer"
+ },
+ "help": {
+  "mail": "Écrivez à {mail}"
+ },
+ "old": "Ancien",
+ "bye": "À bientôt"
+}

@@ -1,0 +1,8 @@
+--- a/shop.conf
++++ b/shop.conf
+@@ -4,4 +4,4 @@
+ 
+ [till]
+ printer = old
+-paper = 58
++paper = 112

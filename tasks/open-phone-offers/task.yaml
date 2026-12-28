@@ -1,0 +1,16 @@
+category: open
+prompt: |
+  Sami wants a new phone contract. offers.json has three offers, and usage.csv shows what Sami used in the last six months. In offers.json, prices are in dinars, "gb" and
+  "minutes" are included every month, -1 means without limit, every additional GB that is started costs "extra_gb", every additional minute costs "extra_minute", "setup"
+  is paid once, and "months" is the time for which Sami is bound.
+  Compare what each offer would cost in the first year if Sami goes on like in these six months, and recommend one. Write report.md for Sami: at most 200 words, with a
+  small table of the costs. Say what could change your recommendation.
+rubric:
+  - "Says that Mini would cost about 746 dinars in the first year."
+  - "Says that Medium would cost about 376 dinars in the first year, with the setup of 30 dinars included."
+  - "Says that Max would cost 540 dinars in the first year."
+  - "Recommends Medium."
+  - "Says for how long Sami is bound with the recommended offer: 12 months."
+  - "Mentions that the use is growing (or was higher in the last two months), or that much higher use would make Max the better choice."
+  - "Has a table with the costs."
+  - "Has at most 240 words."

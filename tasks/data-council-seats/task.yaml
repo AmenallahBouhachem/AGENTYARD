@@ -1,0 +1,7 @@
+category: data
+prompt: |
+  votes.csv has the votes of a town election for each polling station. The council has 31 seats. They are given out like this:
+  - Invalid votes do not count at all.
+  - Parties with less than 5% of the valid votes get no seat.
+  - Then the seats are given one after the other. Each seat goes to the party for which votes / (seats it already has + 1) is the largest.
+  Write seats.json with the number of seats for every party, 0 included, for example {"Olive": 3, ...}.

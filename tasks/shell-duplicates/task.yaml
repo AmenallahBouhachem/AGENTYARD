@@ -1,0 +1,6 @@
+category: shell
+prompt: |
+  Some files under files/ have exactly the same content. For each group of equal files, keep the one whose path comes first in alphabetical order (by
+  its bytes, as sort does with LC_ALL=C) and replace each of the others with a symbolic link to it. The links must be relative, so that they still work
+  when the whole folder is moved. Empty files are left alone.
+  Write saved.txt with one line: the number of files that were replaced, a space, and the number of bytes that they had together.

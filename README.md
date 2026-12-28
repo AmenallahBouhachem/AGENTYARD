@@ -5,7 +5,8 @@
 A model's tool calls are code nobody has read. AgentYard never runs them on your machine: each task gets its own pod from a
 warm pool, with its own kernel, no network, no credentials and hard limits. The pod is deleted when the task ends.
 
-> Work in progress. The runtime, the security tests and a suite of 20 tasks work. Results and the regression gate in CI come next.
+> Work in progress. The runtime, the security tests and a suite of 50 tasks work. Results, the first baseline of the CI gate and the check of the
+> LLM judge against human labels come next.
 
 ```
   agentyard run ──► agent loop ◄──► model (OpenAI-compatible, runs locally)
@@ -38,14 +39,26 @@ uv run agentyard run "Fix slug.py so that check_slug.py passes" --file examples/
 
 ## Does the agent get better or worse?
 
-20 tasks written for this project: data analysis, broken Python programs, file conversion and shell work. Each try runs in a fresh pod.
-The result is then checked **in a second pod that the agent has never been in**, by a script it never sees. The agent's code runs there
+50 tasks written for this project. 45 have one right result: data analysis, broken Python programs, file conversion and shell work. The
+other 5 ask for a short report. Each try runs in a fresh pod.
+
+**Right or wrong is decided by a script, not by a model.** The result is checked **in a second pod that the agent has never been in**, by a script it never sees. The agent's code runs there
 only as a child process, so it can fail but it cannot declare itself right.
 
 ```
 uv run agentyard tasks check                                   # solutions pass, doing nothing fails
 uv run agentyard eval --name first --model minicpm5 --attempts 3
 uv run agentyard report first
+```
+
+**Only the 5 reports go to an LLM judge,** because no script can tell whether a summary is good. It answers yes, no or unknown to each
+point of a fixed list, and it does not see which model wrote the text. How far it can be trusted is measured against labels made by hand
+(Cohen's kappa). It is not part of the gate in CI.
+
+```
+uv run agentyard judge runs/first                              # with the judge from models/judge.toml running
+uv run agentyard label runs/first                              # label the same answers yourself, without seeing its opinion
+uv run agentyard agreement runs/first
 ```
 
 **On every pull request**, 15 of the tasks run on GitHub, three tries each, with the model on the machine itself. The change is red if

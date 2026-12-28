@@ -1,0 +1,7 @@
+category: fix
+prompt: |
+  convert.py changes temperatures from one scale to another on the command line, for example: python convert.py 20 C F
+  Users complain about it: negative temperatures are refused, -40 C to F is wrong, small letters do not work, and an impossible temperature gives a
+  result instead of an error. Fix it. It must print only the result, rounded to one decimal, with the unit, like '68.0 F'. The scales are C, F and
+  K, in small or capital letters. For wrong input, and for temperatures below absolute zero (-273.15 C), it must print a message that starts
+  with 'error:' to the error output, nothing to the normal output, and end with exit code 2.

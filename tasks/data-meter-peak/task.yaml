@@ -1,0 +1,5 @@
+category: data
+prompt: |
+  meter.csv has the reading of an electricity meter at every full hour. The reading only grows, but the meter has five digits: after 99999 it
+  starts again at 00000. The electricity used in an hour is the difference to the next reading.
+  On which day was the most electricity used, and how much? Finish with the date, written like 2026-09-03, and the amount.

@@ -23,7 +23,7 @@ def examine() -> list[Result]:
     claim = f"doctor-{uuid.uuid4().hex[:8]}"
     try:
         for pool in ("warm", "open"):
-            _wait_until_full(pool)
+            wait_until_full(pool)
         before = _sandboxes()
         started = time.monotonic()
         name = _claim("warm", claim)
@@ -75,7 +75,7 @@ def _network(pod: str, before: dict) -> Result:
     return Result("network policy", ok, f"cluster DNS is {without} without the policy and {with_policy} with it")
 
 
-def _wait_until_full(pool: str, seconds: float = 300) -> None:
+def wait_until_full(pool: str, seconds: float = 300) -> None:
     deadline = time.monotonic() + seconds
     while True:
         state = _get("sandboxwarmpool", pool, "-n", NAMESPACE)

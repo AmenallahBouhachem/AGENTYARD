@@ -1,0 +1,6 @@
+category: data
+prompt: |
+  loans.csv lists the loans of a small library from March to June 2026. A book is out from the day it is borrowed until the day before it is
+  returned: on the day of its return it is back. A loan without a return date was still out on 30 June.
+  What is the largest number of books that were out on the same day, and what is the first day on which that happened?
+  Finish with the number and the date, written like 2026-04-09.

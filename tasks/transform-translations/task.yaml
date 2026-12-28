@@ -1,0 +1,7 @@
+category: transform
+prompt: |
+  en.json has the English texts of a program and fr.json the French ones, which are not complete. Write merged.json with exactly the same structure and
+  order as en.json, but with the French text wherever it can be used. A French text cannot be used if it is missing or empty, or if it does not
+  contain the same placeholders, such as {n}, as the English one. Then the English text is used.
+  Write problems.txt, sorted, with one line for each problem: the path with dots, a space, and one of the words missing (missing or empty in French),
+  placeholder (other placeholders) or unused (only in fr.json). For example: menu.open missing

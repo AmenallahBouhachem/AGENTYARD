@@ -1,0 +1,75 @@
+{
+ "date cake": {
+  "serves": 8,
+  "needs": [
+   {
+    "recipe": "base",
+    "times": 1
+   },
+   {
+    "recipe": "filling",
+    "times": 2
+   },
+   {
+    "item": "almonds",
+    "amount": "60 g"
+   }
+  ]
+ },
+ "base": {
+  "needs": [
+   {
+    "item": "flour",
+    "amount": "300 g"
+   },
+   {
+    "item": "butter",
+    "amount": "150 g"
+   },
+   {
+    "item": "eggs",
+    "amount": "2 pieces"
+   },
+   {
+    "item": "sugar",
+    "amount": "80 g"
+   }
+  ]
+ },
+ "filling": {
+  "needs": [
+   {
+    "item": "dates",
+    "amount": "0.2 kg"
+   },
+   {
+    "item": "milk",
+    "amount": "120 ml"
+   },
+   {
+    "recipe": "syrup",
+    "times": 0.5
+   }
+  ]
+ },
+ "syrup": {
+  "needs": [
+   {
+    "item": "honey",
+    "amount": "70 g"
+   },
+   {
+    "item": "sugar",
+    "amount": "0.05 kg"
+   }
+  ]
+ },
+ "old cake": {
+  "needs": [
+   {
+    "recipe": "base",
+    "times": 3
+   }
+  ]
+ }
+}

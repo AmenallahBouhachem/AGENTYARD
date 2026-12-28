@@ -1,0 +1,3 @@
+# The exact bytes of these files matter
+tasks/** -text
+examples/** -text

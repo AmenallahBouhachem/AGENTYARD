@@ -46,6 +46,14 @@ def test_the_control_template_differs_only_in_its_network_policy():
     assert set(locked) ^ set(opened) == {"networkPolicy", "networkPolicyManagement"}
 
 
+def test_the_template_for_measuring_differs_only_in_its_runtime():
+    objects = cluster.with_controls(SANDBOX)
+    isolated, plain = (by("SandboxTemplate", name, objects)["spec"] for name in ("sandbox", "sandbox-runc"))
+    assert isolated["podTemplate"]["spec"] == plain["podTemplate"]["spec"] | {"runtimeClassName": "gvisor"}
+    assert isolated["networkPolicy"] == plain["networkPolicy"]
+    assert by("SandboxWarmPool", "runc", objects)["spec"]["replicas"] == 0
+
+
 def test_three_waiting_sandboxes_fit_on_a_small_ci_machine():
     """Two processors, of which the cluster itself reserves about 1.2."""
     pod = by("SandboxTemplate", "sandbox", SANDBOX)["spec"]["podTemplate"]["spec"]

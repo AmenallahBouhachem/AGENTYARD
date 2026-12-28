@@ -1,0 +1,5 @@
+customer.address.city,customer.address.zip,customer.name,id,lines,note,paid,tags,total
+Tunis,1002,"Sami, Ben Ali",A-17,"{""item"": ""tea"", ""n"": 2}|{""item"": ""mint"", ""n"": 1}",,true,vip|new,
+Sfax,,"Leila ""Lulu"" H.",A-18,,,false,,12.5
+,,Omar,A-19,,"call
+first",true,b2b,0

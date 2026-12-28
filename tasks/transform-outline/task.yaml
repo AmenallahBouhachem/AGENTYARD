@@ -1,0 +1,9 @@
+category: transform
+prompt: |
+  outline.txt is a list in which deeper points are indented more. Somebody used spaces and somebody else tabs; a tab goes to the next column that is
+  a multiple of 8. Write numbered.txt: every point on its own line without indentation, with its number in front, like
+  1 First point
+  1.1 A point below it
+  1.1.1 One more level
+  2 Second point
+  Leave out empty lines.

@@ -1,0 +1,5 @@
+category: data
+prompt: |
+  recipes.json describes recipes. A recipe can need other recipes, and "times" says how much of them. prices.csv says what a pack of each
+  ingredient costs. We only count what is used, not whole packs.
+  What do the ingredients of one "date cake" cost, and what does one serving cost? Finish with both amounts, rounded to two decimals.

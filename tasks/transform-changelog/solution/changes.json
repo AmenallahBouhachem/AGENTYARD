@@ -1,0 +1,48 @@
+[
+ {
+  "version": "Unreleased",
+  "date": null,
+  "breaking": false,
+  "added": [
+   "dark mode"
+  ],
+  "removed": [],
+  "fixed": []
+ },
+ {
+  "version": "3.1.0",
+  "date": "2026-11-02",
+  "breaking": false,
+  "added": [
+   "pay with a card"
+  ],
+  "removed": [
+   "fax support"
+  ],
+  "fixed": [
+   "wrong total when a discount is over 100 and the receipt is empty (#212)"
+  ]
+ },
+ {
+  "version": "3.0.1",
+  "date": "2026-08-15",
+  "breaking": false,
+  "added": [],
+  "removed": [],
+  "fixed": [
+   "crash at midnight"
+  ]
+ },
+ {
+  "version": "3.0.0",
+  "date": "2026-07-30",
+  "breaking": true,
+  "added": [
+   "new database, run migrate.py first"
+  ],
+  "removed": [
+   "old database"
+  ],
+  "fixed": []
+ }
+]

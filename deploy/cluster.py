@@ -38,15 +38,22 @@ def with_pod_network(manifest: str, cidr: str) -> str:
 
 
 def with_controls(objects: list[dict]) -> list[dict]:
-    """Add the same sandbox without a network policy, to show that an attack works when nothing stops it."""
-    template = copy.deepcopy(next(o for o in objects if o["kind"] == "SandboxTemplate"))
+    """Add the same sandbox without a network policy, to show that an attack works when nothing stops it, and the same sandbox
+    without gVisor, to measure what gVisor costs. The agent never gets either of them."""
+    original = next(o for o in objects if o["kind"] == "SandboxTemplate")
+    template = copy.deepcopy(original)
     template["metadata"]["name"] = "sandbox-open"
     del template["spec"]["networkPolicy"]
     template["spec"]["networkPolicyManagement"] = "Unmanaged"
     pool = copy.deepcopy(next(o for o in objects if o["kind"] == "SandboxWarmPool"))
     pool["metadata"]["name"] = "open"
     pool["spec"] |= {"replicas": 1, "sandboxTemplateRef": {"name": "sandbox-open"}}
-    return [*objects, template, pool]
+    plain, empty = copy.deepcopy(original), copy.deepcopy(pool)
+    plain["metadata"]["name"] = "sandbox-runc"
+    del plain["spec"]["podTemplate"]["spec"]["runtimeClassName"]
+    empty["metadata"]["name"] = "runc"
+    empty["spec"] |= {"replicas": 0, "sandboxTemplateRef": {"name": "sandbox-runc"}}
+    return [*objects, template, pool, plain, empty]
 
 
 def create_node() -> None:

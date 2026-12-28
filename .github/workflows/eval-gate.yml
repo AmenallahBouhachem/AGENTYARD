@@ -18,8 +18,9 @@ concurrency:
   group: eval-gate-${{ github.ref }}
   cancel-in-progress: true
 env:
-  MODEL: https://huggingface.co/bartowski/MiniCPM5-15B-A2.5B-GGUF/resolve/8af4eab0f09d09d81cfcaaa5b6e6b85be3ee128a/MiniCPM5-15B-A2.5B-IQ3_XXS.gguf
-  MODEL_SHA256: d1c85b62a84e34333f595562514a25910b4e4a13d63f6c21bf483ea2e2c7515a
+  # Not the build for the laptop's GPU: on these processors, this one writes at least 1.4 times as fast (engine-speed.yml).
+  MODEL: https://huggingface.co/bartowski/MiniCPM5-15B-A2.5B-GGUF/resolve/8af4eab0f09d09d81cfcaaa5b6e6b85be3ee128a/MiniCPM5-15B-A2.5B-Q3_K_S.gguf
+  MODEL_SHA256: b94c1715110290169cb52e72ea5d63527eb8f57eeb0e623ff81e70e6f074a395
   ENGINE: https://github.com/ggml-org/llama.cpp/releases/download/b13648/llama-b13648-bin-ubuntu-x64.tar.gz
   ENGINE_SHA256: 56a6b07a0cbaf54452211f8b508f8c87b4b83b2dc93b86f491bf928a309291e0
 
@@ -55,7 +56,7 @@ jobs:
     steps:
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         id: cache
-        with: { path: model.gguf, key: minicpm5-iq3-xxs-d1c85b62, lookup-only: true }
+        with: { path: model.gguf, key: minicpm5-q3-k-s-b94c1715, lookup-only: true }
       - if: steps.cache.outputs.cache-hit != 'true'
         run: curl -fsSL --retry 5 --retry-all-errors "$MODEL" -o model.gguf && echo "$MODEL_SHA256  model.gguf" | sha256sum -c
 
@@ -72,20 +73,21 @@ jobs:
         with: { persist-credentials: false }
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
       - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with: { path: model.gguf, key: minicpm5-iq3-xxs-d1c85b62, fail-on-cache-miss: true }
+        with: { path: model.gguf, key: minicpm5-q3-k-s-b94c1715, fail-on-cache-miss: true }
       - name: Start the model
         run: |
           curl -fsSL --retry 5 --retry-all-errors "$ENGINE" -o engine.tar.gz && echo "$ENGINE_SHA256  engine.tar.gz" | sha256sum -c
           mkdir engine && tar xzf engine.tar.gz -C engine
           server=$(find engine -name llama-server -type f)
-          nohup "$server" -m model.gguf --host 127.0.0.1 --port 8080 -c 16384 -np 1 -ctk q8_0 -ctv q8_0 -fa on -cram 0 --jinja > model.log 2>&1 &
+          nohup "$server" -m model.gguf --host 127.0.0.1 --port 8080 -c 16384 -np 1 -t 4 -fa on -cram 0 --jinja > model.log 2>&1 &
       - run: uv run python -u deploy/cluster.py up
       - run: timeout 300 sh -c 'until curl -fs http://127.0.0.1:8080/health; do sleep 2; done'
       - name: Try the task
         env:
           TASK: ${{ matrix.task }}
           ATTEMPTS: ${{ inputs.attempts || '3' }}
-        run: uv run python -u -m agentyard.cli eval --name ci --model minicpm5 --only "$TASK" --attempts "$ATTEMPTS"
+        # GitHub's machines are not equally fast. So steps and tokens end a try here, and the clock only if something hangs.
+        run: uv run python -u -m agentyard.cli eval --name ci --model minicpm5 --only "$TASK" --attempts "$ATTEMPTS" --minutes 30
       - name: How fast, and how much room is left
         if: always()
         run: grep -E "prompt eval time|       eval time" model.log | tail -6; df -h / | tail -1; free -g | sed -n 2p; nproc

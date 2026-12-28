@@ -1,0 +1,15 @@
+category: open
+prompt: |
+  patients.csv comes from a small clinic: a number for each patient, the date of birth, the weight in kilograms, the sex and the date of the last visit in 2026. Before anybody
+  calculates with it, the clinic wants to know whether the data can be trusted. Do not correct the file.
+  Write report.md: at most 300 words. List the problems that you find, each with the number of rows it concerns, one example, and what the clinic should do about it. Start with
+  the problems that would do the most damage. Finish with one sentence that says whether the file can be used now.
+rubric:
+  - "Finds the 4 patients that are in the file twice (the same row two times)."
+  - "Finds the 7 rows without a weight."
+  - "Finds the 3 weights that are far too high (between about 158 and 190), and suspects or considers that they are in pounds or typed wrongly."
+  - "Finds the 2 dates of birth in the future (2062)."
+  - "Finds that the dates of the last visit are written in two ways: 12 rows use day/month/year (such as 03/05/2026) instead of year-month-day. A count that is off by one because of the duplicates is fine."
+  - "Gives a sensible action for the problems it lists, and does not claim to have corrected the file."
+  - "Finishes with a clear statement on whether the file can be used now."
+  - "Has at most 340 words."

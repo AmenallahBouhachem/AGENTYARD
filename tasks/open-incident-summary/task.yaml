@@ -1,0 +1,14 @@
+category: open
+prompt: |
+  Last night the online shop was down. log.txt is from the server, and chat.txt is what the team wrote. Write report.md, a short summary for the managers, who
+  are not technical: at most 200 words. Say what happened, from when to when customers were affected, what the cause was, what was done, and what still has
+  to be done and by whom. Do not blame anybody. Say clearly what is not known.
+rubric:
+  - "Says that customers could not use the shop from about 22:11 (or 22:12) to about 22:48 (or 22:49), which is about 37 minutes. It must not start at 21:58 or 22:19."
+  - "Says that the cause was the new version 4.2, which used up all connections to the database."
+  - "Does not present the slow bank or the backup as the cause."
+  - "Says that the team went back to the older version 4.1 and that this solved the problem."
+  - "Lists the open work with the people: Leila fixes the version and adds a test (before Wednesday), Nour estimates the lost orders (Monday), Karim makes the password easy to find (the next day)."
+  - "Says that the number of lost orders is not known yet."
+  - "Blames nobody, and explains the cause without unexplained technical terms."
+  - "Has at most 230 words."

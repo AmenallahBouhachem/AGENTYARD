@@ -1,0 +1,6 @@
+category: data
+prompt: |
+  arrivals.jsonl has one bus arrival per line: when it was planned, and the time at which the bus really came. Only the time was noted, not the
+  day, so a bus planned for 23:55 may have come at 00:10. Buses can also be a few minutes early, which counts as a negative delay. Arrivals without
+  an actual time were cancelled and do not count.
+  Which line has the largest average delay, and how many minutes is it? Finish with the line and the average, rounded to two decimals.

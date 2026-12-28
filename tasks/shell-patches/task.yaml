@@ -1,0 +1,6 @@
+category: shell
+prompt: |
+  shop.conf is an old version of a file. patches/ holds changes that were made to it later, but nobody knows any more in which order they must be applied.
+  One of the patches belongs to another version of the file and cannot be applied at all.
+  Bring shop.conf up to date by applying all the others, each exactly once and without any change by hand. Write order.txt with the names of the patches that
+  were applied, one on each line, in the right order.

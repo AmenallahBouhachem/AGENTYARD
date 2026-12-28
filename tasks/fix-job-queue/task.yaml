@@ -1,0 +1,5 @@
+category: fix
+prompt: |
+  The print server should print urgent documents first (a smaller number is more urgent), and documents with the same number in the order in which they
+  came. In reality it sometimes crashes when two documents have the same number, prints them in alphabetical order, or prints a document that was
+  cancelled. The code is in the folder printing/. Find the mistakes and fix them. serve() must keep its name and its result.

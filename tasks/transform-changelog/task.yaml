@@ -1,0 +1,7 @@
+category: transform
+prompt: |
+  Convert CHANGES.txt to changes.json: a list with one object for each version, in the same order. Each object has
+  - "version", and "date" as text, or null if there is no date
+  - "breaking": true if the line of the version says BREAKING, otherwise false
+  - "added" (+), "removed" (-) and "fixed" (*): lists of texts, empty if there are none. An entry that continues on the next line becomes one line, joined
+  with a single space.

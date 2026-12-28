@@ -1,0 +1,18 @@
+Changelog of the till
+
+Unreleased
+  + dark mode
+
+3.1.0 (2026-11-02)
+  + pay with a card
+  - fax support
+  * wrong total when a discount is over 100
+    and the receipt is empty (#212)
+
+3.0.1 (2026-08-15)
+  * crash at midnight
+
+3.0.0 (2026-07-30) BREAKING
+  + new database, run
+    migrate.py first
+  - old database

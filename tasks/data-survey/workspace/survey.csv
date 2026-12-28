@@ -1,0 +1,141 @@
+person,city,answer
+1,Sfax,
+2,Sfax,location
+3,Tunis,OPENING HOURS ; location ; service
+4,Tunis,price
+5,Sfax,OPENING HOURS
+6,Tunis,Location
+7,Tunis,
+8,Tunis, price; OPENING HOURS
+9,Tunis,OPENING HOURS; location
+10,Tunis,SERVICE ; quality
+11,Sfax,location;PRICE
+12,Tunis,price
+13,Tunis,location; Price; opening hours
+14,Sfax,PRICE ; location
+15,Tunis,
+16,Tunis, location
+17,Sfax,Opening Hours;Location
+18,Tunis,Price
+19,Sfax,location; location
+20,Tunis,
+21,Sfax,
+22,Sfax,quality
+23,Tunis,
+24,Tunis,quality; LOCATION; OPENING HOURS
+25,Tunis,Opening Hours ;quality
+26,Sfax,
+27,Sfax,price; Location
+28,Sfax, quality;SERVICE; location
+29,Tunis,location ;price ;Opening Hours
+30,Tunis, quality
+31,Sfax, service;Price;quality
+32,Sfax, service; OPENING HOURS
+33,Sfax, quality; Opening Hours
+34,Tunis,Opening Hours;Price
+35,Tunis, quality
+36,Tunis,Service
+37,Sfax,
+38,Sfax, price;  quality
+39,Sfax,OPENING HOURS;price;Location
+40,Tunis,price; LOCATION; QUALITY
+41,Tunis,
+42,Sfax,quality;  price
+43,Tunis,Price; Opening Hours; Service
+44,Sfax,
+45,Tunis,
+46,Tunis,
+47,Sfax,Service
+48,Sfax,LOCATION ;Opening Hours
+49,Tunis,Location;opening hours;price; location
+50,Sfax,
+51,Tunis,
+52,Tunis,opening hours;Location
+53,Sfax,service; price
+54,Tunis, price ;opening hours ;LOCATION
+55,Sfax,service ;opening hours ;service
+56,Tunis,
+57,Tunis,service;opening hours
+58,Tunis,Service;opening hours; quality;SERVICE
+59,Sfax,Opening Hours; location
+60,Tunis,LOCATION; OPENING HOURS;  quality
+61,Sfax, price;  service; QUALITY
+62,Tunis,LOCATION; PRICE; Opening Hours
+63,Tunis,location ;Price ;quality
+64,Sfax,Quality ;Price
+65,Tunis,
+66,Tunis,QUALITY; Location; QUALITY
+67,Sfax,
+68,Sfax,service ;Price ;Opening Hours ; service
+69,Tunis, service;OPENING HOURS;QUALITY
+70,Tunis,
+71,Tunis, service
+72,Sfax,
+73,Tunis, opening hours; QUALITY
+74,Sfax,quality
+75,Sfax, service ;price
+76,Sfax,
+77,Tunis,service
+78,Sfax,Price;Opening Hours
+79,Sfax,
+80,Tunis,
+81,Tunis, price;  location
+82,Sfax,SERVICE; price
+83,Tunis,OPENING HOURS; Price;  service;  opening hours
+84,Tunis,Opening Hours
+85,Sfax,
+86,Sfax,
+87,Sfax,quality; location
+88,Sfax, price ;LOCATION ;Opening Hours
+89,Sfax,QUALITY ; service
+90,Sfax,
+91,Sfax,quality;Service
+92,Sfax,
+93,Sfax,
+94,Tunis, opening hours
+95,Sfax,Opening Hours ;Quality ;PRICE
+96,Tunis,
+97,Sfax,SERVICE ;location ;SERVICE
+98,Tunis,
+99,Sfax,PRICE ; quality ;Price
+100,Tunis,
+101,Tunis,OPENING HOURS ;location
+102,Tunis,Price; LOCATION
+103,Sfax,location;opening hours;price
+104,Tunis,location;Service;PRICE
+105,Tunis,quality;  opening hours; price
+106,Sfax,
+107,Sfax,quality; OPENING HOURS
+108,Tunis,Service ; quality ;opening hours
+109,Sfax,
+110,Tunis,
+111,Tunis,Opening Hours
+112,Sfax,
+113,Sfax,
+114,Sfax,SERVICE; PRICE;  opening hours
+115,Sfax, price;  opening hours; SERVICE
+116,Sfax, location;opening hours; location
+117,Tunis,
+118,Sfax,Service
+119,Sfax,price
+120,Tunis,
+121,Tunis,LOCATION ;quality
+122,Tunis,
+123,Tunis,SERVICE
+124,Tunis,opening hours
+125,Sfax,
+126,Tunis,SERVICE
+127,Sfax,
+128,Tunis,price
+129,Tunis,quality ;Price ;service ;quality
+130,Sfax,
+131,Sfax,
+132,Sfax,Service; SERVICE
+133,Tunis,OPENING HOURS
+134,Sfax, location; quality
+135,Tunis,SERVICE; price
+136,Sfax,
+137,Tunis,PRICE ;location
+138,Tunis,OPENING HOURS;service
+139,Tunis,service;  opening hours
+140,Sfax,location; price

@@ -1,0 +1,5 @@
+category: shell
+prompt: |
+  history.bundle is a git repository in one file (git clone can read it). In the newest version of the program, price(10000) in price.py returns 11899,
+  but it should be 11900, and it was right in the first version. Which commit broke it?
+  Write its full hash to commit.txt. Then write fixed.py: price.py from the newest version, with this mistake undone.

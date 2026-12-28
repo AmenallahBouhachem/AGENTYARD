@@ -1,0 +1,6 @@
+Every line starts with its type.
+H  header:   type 1, bank 10
+T  payment:  type 1, number 5, date 8 (YYYYMMDD), name 20 (filled with spaces), amount 12 (in millimes, filled with zeros), sign 1, currency 3
+E  end:      type 1, number of payments 5
+The numbers say how many characters each field has. The sign is C for money that came in and D for money that went out.
+1000 millimes are one dinar.

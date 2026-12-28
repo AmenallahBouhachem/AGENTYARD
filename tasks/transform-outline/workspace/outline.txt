@@ -1,0 +1,14 @@
+Opening the shop
+    Unlock the door
+    Lights
+	Front
+	Back
+    Till
+        Count the money
+        Start the program
+            Password
+Lunch
+
+Closing
+    Till
+    Lights off

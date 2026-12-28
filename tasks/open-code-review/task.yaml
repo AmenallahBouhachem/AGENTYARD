@@ -1,0 +1,13 @@
+category: open
+prompt: |
+  A colleague asks you to review shop.py before it goes online. It serves the orders of a small web shop. Write report.md with your review.
+  Name the real problems, the most serious first. For each one say where it is, what can go wrong with an example, and how to correct it in one or two
+  sentences or lines of code. Leave out matters of taste. At most 350 words. Do not change shop.py.
+rubric:
+  - "Names the SQL injection in find_orders: the customer name is put directly into the query. Says that this can leak or change data (or gives an example), and tells to use a parameter (a ? placeholder)."
+  - "Presents the SQL injection as the most serious or the first problem."
+  - "Says that add_order never saves the order for good because db.commit() (or a transaction with the connection) is missing, so orders can be lost."
+  - "Says that average_order fails with a division by zero for a customer without orders."
+  - "Names at least one of these: the default list log=[] is shared between all calls and grows forever, or load_settings hides every error and returns empty settings."
+  - "Presents nothing else as a serious problem. Allowed are only the SQL injection, the missing commit, the division by zero, the shared default list, the hidden errors in load_settings, the one database connection that the whole program shares, and money kept as float."
+  - "Has at most 400 words."

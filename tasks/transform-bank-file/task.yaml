@@ -1,0 +1,6 @@
+category: transform
+prompt: |
+  bank.txt is a file from a bank, and format.txt describes it. Write payments.json: a list with one object for each payment, in the same order, with
+  "number" (a number), "date" (like "2026-03-31"), "name" (without the spaces that fill it up) and "amount" (a number in dinars, negative if the
+  money went out).
+  Finish with the sum of all amounts, in dinars.

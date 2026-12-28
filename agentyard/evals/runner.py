@@ -1,6 +1,7 @@
 """Try every task several times, each time in fresh pods, and write down what happened."""
 
 import json
+import re
 import threading
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor, as_completed
@@ -10,6 +11,7 @@ from pathlib import Path
 from agentyard import agent as agents
 from agentyard.agent import Limits, Result, Stop
 from agentyard.evals.tasks import Task, pack_files
+from agentyard.kube import run as command
 from agentyard.model import Model
 from agentyard.sandbox import SandboxDied, SandboxError, Tunnel, claim
 
@@ -19,13 +21,22 @@ TRIES = 3  # when the infrastructure fails
 NOT_ITS_FAULT = (Stop.SANDBOX_ERROR, Stop.MODEL_ERROR)
 
 
-def with_model(model: Model, limits: Limits | None = None) -> Agent:
-    base = asdict(limits or Limits())
+def with_model(model: Model, minutes: float | None = None) -> Agent:
+    """`minutes` replaces the time limit of every task: on a slow machine, that limit would measure the machine and not the agent."""
 
     def solve(task, sandbox, log):
-        return agents.solve(task.prompt, model, sandbox, Limits(**base | {"seconds": task.timeout_s}), log)
+        return agents.solve(task.prompt, model, sandbox, Limits(seconds=minutes * 60 if minutes else task.timeout_s), log)
 
     return solve
+
+
+def made_with(model: str, minutes: float | None) -> dict:
+    """What someone needs to know to repeat a run."""
+    root = Path(__file__).parents[2]
+    changed = command("git", "-C", root, "status", "--porcelain", "--untracked-files=no").strip()
+    image = re.search(r"image: (\S+)", (root / "deploy" / "sandbox.yaml").read_text(encoding="utf-8"))[1]
+    commit = command("git", "-C", root, "rev-parse", "HEAD").strip() + (" with changes" if changed else "")
+    return {"model": model, "minutes": minutes, "commit": commit, "image": image}
 
 
 def oracle(task, sandbox, log) -> Result:
@@ -44,16 +55,21 @@ def null(task, sandbox, log) -> Result:
 
 
 def attempt(task: Task, number: int, agent: Agent, tunnel: Tunnel, folder: Path | None = None) -> dict:
-    """One try: a row with everything that is worth knowing. `error` means that it says nothing about the agent."""
+    """One try: a row with everything that is worth knowing. `error` means that it says nothing about the agent, and `passed` is
+    None for an open answer that has to be judged."""
     result, passed, reason, claim_seconds = Result(stop=Stop.SANDBOX_ERROR), False, "", 0.0
     try:
         with claim(tunnel) as sandbox, _log(folder, task, number) as log:
             claim_seconds = sandbox.claim_seconds
             sandbox.unpack(".", pack_files(task.files("workspace")))
             result = agent(task, sandbox, log)
-            files, reason = _what_it_left(sandbox, result)
+            if task.rubric and result.stop not in (*NOT_ITS_FAULT, Stop.SANDBOX_KILLED):
+                passed, reason = _keep_answer(sandbox, folder, task, number)
+                files = None
+            else:
+                files, reason = _what_it_left(sandbox, result)
         if files is None:
-            reason = reason or result.detail or str(result.stop)
+            reason = reason or result.detail or ("" if passed is None else str(result.stop))
         else:
             passed, reason = check(task, files, result.answer, tunnel)
     except SandboxDied as e:
@@ -72,6 +88,18 @@ def attempt(task: Task, number: int, agent: Agent, tunnel: Tunnel, folder: Path 
         "claim_seconds": round(claim_seconds, 3),
         **{key: round(value, 3) if isinstance(value, float) else value for key, value in known.items()},
     }
+
+
+def _keep_answer(sandbox, folder: Path | None, task: Task, number: int) -> tuple[bool | None, str]:
+    """Save report.md for the judge, who comes later: the large model and the cluster do not fit on one PC together."""
+    try:
+        text = sandbox.read("report.md", 50_000).decode(errors="replace")
+    except ValueError:
+        return False, "there is no report.md"
+    if folder:
+        (folder / "answers").mkdir(parents=True, exist_ok=True)
+        (folder / "answers" / f"{task.id}-{number}.md").write_text(text, encoding="utf-8", newline="\n")
+    return None, ""
 
 
 def _what_it_left(sandbox, result: Result) -> tuple[bytes | None, str]:
@@ -116,7 +144,7 @@ def run(
     done = {(row["task"], row["attempt"]) for row in rows}
     left = [(task, number) for number in range(1, attempts + 1) for task in tasks if (task.id, number) not in done]
     with ThreadPoolExecutor(parallel) as pool:
-        for finished in as_completed([pool.submit(persist, task, number, agent, tunnel, folder / "logs") for task, number in left]):
+        for finished in as_completed([pool.submit(persist, task, number, agent, tunnel, folder) for task, number in left]):
             for row in finished.result():
                 with (errors if row["error"] else results).open("a", encoding="utf-8") as file:
                     file.write(json.dumps(row, ensure_ascii=False) + "\n")
@@ -130,7 +158,7 @@ class _log:
     """Every message and tool call of one try, one JSON object per line."""
 
     def __init__(self, folder: Path | None, task: Task, number: int):
-        self._path = folder / f"{task.id}-{number}.jsonl" if folder else None
+        self._path = folder / "logs" / f"{task.id}-{number}.jsonl" if folder else None
         self._file, self._lock = None, threading.Lock()
 
     def __enter__(self) -> Callable[[dict], None]:

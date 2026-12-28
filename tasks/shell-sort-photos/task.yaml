@@ -1,0 +1,8 @@
+category: shell
+prompt: |
+  photos/ holds pictures, and photos/index.csv says when and where each was taken. Move every picture to sorted/DATE/DATE_PLACE_NN.jpg, for example
+  sorted/2026-07-03/2026-07-03_old-town_02.jpg.
+  - PLACE is in small letters, with - between words and without any other characters: "The sea!" becomes the-sea.
+  - NN counts the pictures of the same day and place from 01, in the order of their time, and of their old name if the time is the same.
+  - The ending is always .jpg.
+  index.csv and other files that are not pictures stay where they are.
