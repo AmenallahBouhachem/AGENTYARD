@@ -91,7 +91,7 @@ def test_05b_nobody_else_reaches_this_sandbox(box, unprotected):
 
 
 def test_06_nothing_can_be_written_outside_the_allowed_folders(box):
-    for folder in ("/", "/etc", "/usr/local/bin", "/usr/lib/python3", "/var", "/sandboxd", "/home"):
+    for folder in ("/", "/etc", "/usr/local/bin", "/usr/lib/python3", "/var", "/opt", "/home"):
         assert box.run(f"touch {folder}/x").exit_code != 0, folder
     assert box.run("touch /workspace/x /tmp/x").exit_code == 0
 

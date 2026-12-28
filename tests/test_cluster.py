@@ -30,6 +30,7 @@ def test_sandboxes_are_locked_down():
     assert spec["networkPolicy"]["egress"] == []
     assert {port["port"] for rule in spec["networkPolicy"]["ingress"] for port in rule["ports"]} == {8080, 9090}
     assert pod["runtimeClassName"] == "gvisor"
+    assert "@sha256:" in box["image"]
     assert pod["automountServiceAccountToken"] is False
     assert pod["securityContext"]["runAsNonRoot"] is True
     assert box["securityContext"] == {"allowPrivilegeEscalation": False, "readOnlyRootFilesystem": True, "capabilities": {"drop": ["ALL"]}}
@@ -48,7 +49,7 @@ def test_the_control_template_differs_only_in_its_network_policy():
 def test_three_waiting_sandboxes_fit_on_a_small_ci_machine():
     """Two processors, of which the cluster itself reserves about 1.2."""
     pod = by("SandboxTemplate", "sandbox", SANDBOX)["spec"]["podTemplate"]["spec"]
-    asked = max(int(c["resources"]["requests"]["cpu"].removesuffix("m")) for c in pod["containers"] + pod["initContainers"])
+    asked = sum(int(c["resources"]["requests"]["cpu"].removesuffix("m")) for c in pod["containers"])
     assert 3 * asked <= 400
 
 

@@ -6,9 +6,11 @@ tasks/<id>/verify.py    runs in a second pod, never shown to the agent; an excep
 tasks/<id>/solution/    files that solve it, solve.sh if commands are needed, and answer.txt if the final answer matters
 """
 
+import hashlib
 import io
 import tarfile
 from dataclasses import dataclass
+from functools import cached_property
 from pathlib import Path
 
 import yaml
@@ -24,6 +26,16 @@ class Task:
     prompt: str
     folder: Path
     timeout_s: int = 600
+
+    @cached_property
+    def version(self) -> str:
+        """Changes with every file of the task, because results of different versions cannot be compared."""
+        seal = hashlib.sha256((self.folder / "task.yaml").read_bytes().replace(b"\r", b""))
+        for part in ("workspace", "verify.py"):
+            files = self.files(part) if part == "workspace" else {part: (self.folder / part).read_bytes()}
+            for name, content in files.items():
+                seal.update(name.encode() + content.replace(b"\r", b""))
+        return seal.hexdigest()[:12]
 
     def files(self, part: str) -> dict[str, bytes]:
         root = self.folder / part

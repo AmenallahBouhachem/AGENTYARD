@@ -15,6 +15,7 @@ from agentyard.sandbox import SandboxDied, SandboxError, Tunnel, claim
 
 Agent = Callable[[Task, object, Callable[[dict], None]], Result]
 CHECKING = Path(__file__).with_name("checking.py")  # never imported here: it belongs into the pod
+TRIES = 3  # when the infrastructure fails
 NOT_ITS_FAULT = (Stop.SANDBOX_ERROR, Stop.MODEL_ERROR)
 
 
@@ -62,6 +63,7 @@ def attempt(task: Task, number: int, agent: Agent, tunnel: Tunnel, folder: Path 
     known = asdict(result) | {"tokens": result.tokens_in + result.tokens_out}
     return {
         "task": task.id,
+        "version": task.version,
         "category": task.category,
         "attempt": number,
         "passed": passed,
@@ -96,23 +98,31 @@ def check(task: Task, files: bytes, answer: str, tunnel: Tunnel) -> tuple[bool, 
     return output.exit_code == 0, "" if output.exit_code == 0 else (lines[-1] if lines else f"exit code {output.exit_code}")
 
 
+def persist(task: Task, number: int, agent: Agent, tunnel: Tunnel, folder: Path | None = None) -> list[dict]:
+    """Make a try again if it failed because of us. A failure of the agent is final: repeating it would flatter the agent."""
+    rows = [attempt(task, number, agent, tunnel, folder)]
+    while rows[-1]["error"] and len(rows) < TRIES:
+        rows.append(attempt(task, number, agent, tunnel, folder))
+    return rows
+
+
 def run(
     tasks: list[Task], attempts: int, agent: Agent, tunnel: Tunnel, folder: Path, parallel: int = 1, say=lambda row: None
 ) -> list[dict]:
-    """Continue the run in `folder`: results are kept, and tries that failed because of us are made again."""
+    """Continue the run in `folder`: results are kept, and only what is missing is done."""
     folder.mkdir(parents=True, exist_ok=True)
     results, errors = folder / "results.jsonl", folder / "errors.jsonl"
     rows = [json.loads(line) for line in results.read_text(encoding="utf-8").splitlines()] if results.exists() else []
     done = {(row["task"], row["attempt"]) for row in rows}
     left = [(task, number) for number in range(1, attempts + 1) for task in tasks if (task.id, number) not in done]
     with ThreadPoolExecutor(parallel) as pool:
-        for finished in as_completed([pool.submit(attempt, task, number, agent, tunnel, folder / "logs") for task, number in left]):
-            row = finished.result()
-            with (errors if row["error"] else results).open("a", encoding="utf-8") as file:
-                file.write(json.dumps(row, ensure_ascii=False) + "\n")
-            if not row["error"]:
-                rows.append(row)
-            say(row)
+        for finished in as_completed([pool.submit(persist, task, number, agent, tunnel, folder / "logs") for task, number in left]):
+            for row in finished.result():
+                with (errors if row["error"] else results).open("a", encoding="utf-8") as file:
+                    file.write(json.dumps(row, ensure_ascii=False) + "\n")
+                if not row["error"]:
+                    rows.append(row)
+                say(row)
     return rows
 
 

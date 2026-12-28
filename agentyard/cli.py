@@ -8,7 +8,7 @@ from pathlib import Path
 from agentyard import doctor
 from agentyard import report as reports
 from agentyard.agent import Stop, solve
-from agentyard.evals import runner, tasks
+from agentyard.evals import gate, runner, tasks
 from agentyard.kube import KubeError
 from agentyard.model import Model, ModelError, request_options
 from agentyard.sandbox import SandboxError, Tunnel, claim
@@ -30,7 +30,7 @@ def main(argv=None) -> int:
     p.add_argument("--url", default="http://127.0.0.1:8080/v1", help="an OpenAI-compatible address (default: TierServe on this PC)")
     p.set_defaults(run=run_agent)
     p = commands.add_parser("tasks", help="check that each task can be solved, and is not solved by doing nothing")
-    p.add_argument("action", choices=["check"])
+    p.add_argument("action", choices=["check", "gate"], help="gate: only list the tasks that run on every pull request, as JSON")
     p.add_argument("--only", nargs="+", metavar="TASK")
     p.add_argument("--parallel", type=int, default=2)
     p.set_defaults(run=check_tasks)
@@ -45,6 +45,16 @@ def main(argv=None) -> int:
     p = commands.add_parser("report", help="compare runs")
     p.add_argument("names", nargs="+", metavar="NAME")
     p.set_defaults(run=report)
+    p = commands.add_parser(
+        "gate", help="compare a run with the baseline: exit code 0 is green, 1 is red, 2 means that it could not be decided"
+    )
+    p.add_argument("folders", nargs="+", type=Path, metavar="FOLDER")
+    p.add_argument("--baseline", type=Path, default=gate.BASELINE)
+    p.set_defaults(run=judge_change)
+    p = commands.add_parser("baseline", help="make a run the new baseline")
+    p.add_argument("folders", nargs="+", type=Path, metavar="FOLDER")
+    p.add_argument("--out", type=Path, default=gate.BASELINE)
+    p.set_defaults(run=make_baseline)
     args = parser.parse_args(argv)
     try:
         return args.run(args)
@@ -90,14 +100,17 @@ def run_agent(args) -> int:
 
 
 def check_tasks(args) -> int:
+    if args.action == "gate":
+        print(json.dumps(gate.TASKS))
+        return 0
     chosen, wrong = tasks.load(only=args.only), 0
     with Tunnel() as tunnel, ThreadPoolExecutor(args.parallel) as pool:
         tries = [
-            (task, pool.submit(runner.attempt, task, 1, runner.oracle, tunnel), pool.submit(runner.attempt, task, 1, runner.null, tunnel))
+            (task, pool.submit(runner.persist, task, 1, runner.oracle, tunnel), pool.submit(runner.persist, task, 1, runner.null, tunnel))
             for task in chosen
         ]
         for task, solution, nothing in tries:
-            solved, empty = solution.result(), nothing.result()
+            solved, empty = solution.result()[-1], nothing.result()[-1]
             problems = [f"the solution does not pass: {solved['reason']}"] if not solved["passed"] else []
             problems += (
                 ["doing nothing passes"] if empty["passed"] else [f"could not be checked: {empty['reason']}"] if empty["error"] else []
@@ -127,6 +140,26 @@ def evaluate(args) -> int:
 
 def report(args) -> int:
     print(reports.table({name: reports.read(Path("runs") / name) for name in args.names}))
+    return 0
+
+
+def judge_change(args) -> int:
+    if not args.baseline.exists():
+        print(f"There is no baseline in {args.baseline}, so nothing can be decided.")
+        return 2
+    baseline, change = json.loads(args.baseline.read_text(encoding="utf-8"))["rows"], gate.read(args.folders)
+    decision = gate.decide(baseline, change)
+    print(gate.explain(decision, baseline, change))
+    return {gate.Verdict.GREEN: 0, gate.Verdict.RED: 1, gate.Verdict.INCONCLUSIVE: 2}[decision.verdict]
+
+
+def make_baseline(args) -> int:
+    rows = gate.read(args.folders)
+    good = [row for row in rows if not row["error"]]
+    if not good:
+        raise ValueError("there are no results in these folders")
+    gate.save_baseline(rows, args.out, model=Path(good[0]["model"]).stem, made=f"{datetime.now():%Y-%m-%d}", attempts=len(good))
+    print(f"{len(good)} attempts at {len({row['task'] for row in good})} tasks are now the baseline in {args.out}")
     return 0
 
 

@@ -48,8 +48,13 @@ uv run agentyard eval --name first --model minicpm5 --attempts 3
 uv run agentyard report first
 ```
 
+**On every pull request**, 15 of the tasks run on GitHub, three tries each, with the model on the machine itself. The change is red if
+pass@1 drops by at least 10 points and the 95% interval of the difference excludes zero, or if it needs 30% more tokens. Too many
+infrastructure failures give "inconclusive", never green. This finds large drops, not small ones: in a simulation it caught 92% of
+20-point drops and 41% of 10-point drops, with 2% false alarms.
+
 Every rate comes with a 95% interval that resamples tasks, not tries: ten tries on one task are not ten tasks. Tries that fail because
-of the infrastructure are listed separately and never counted against the agent.
+of the infrastructure are repeated, listed separately and never counted against the agent. A failure of the agent is never repeated.
 
 ## What a sandbox cannot do
 

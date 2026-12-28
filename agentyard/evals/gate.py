@@ -1,11 +1,33 @@
 """Is this change worse than the baseline, or was it bad luck?"""
 
+import json
 from collections import defaultdict
 from dataclasses import dataclass, field
 from enum import StrEnum
+from pathlib import Path
 
 from agentyard.evals.stats import difference
 
+# Run on every pull request. The easiest data tasks are left out: a task that is always solved cannot show a loss soon enough.
+TASKS = (
+    "data-exchange-rates",
+    "data-overtime",
+    "data-phone-duplicates",
+    "data-stock-below-zero",
+    "fix-billing-months",
+    "fix-cache",
+    "fix-csv-reader",
+    "fix-invoice-cents",
+    "fix-room-booking",
+    "fix-slug",
+    "shell-config-chain",
+    "shell-log-cleanup",
+    "transform-markdown-table",
+    "transform-settings",
+    "transform-subtitles",
+)
+BASELINE = Path(__file__).parents[2] / "baselines" / "main.json"
+KEPT = ("task", "passed", "tokens", "error", "version")
 DROP = 0.10  # smaller drops are never red, even if they are certain
 MORE_TOKENS = 0.30
 ERRORS = 0.10  # share of attempts that may fail because of us
@@ -28,6 +50,8 @@ def decide(baseline: list[dict], change: list[dict]) -> Decision:
     """Each row is one attempt: task, passed, tokens, and error if it says nothing about the agent."""
     before, after = _by_task(baseline), _by_task(change)
     errors = sum(row["error"] for row in change)
+    if changed := sorted(task for task in set(before) & set(after) if before[task][0].get("version") != after[task][0].get("version")):
+        return Decision(Verdict.INCONCLUSIVE, f"{', '.join(changed)} changed since the baseline was made; make a new one")
     if missing := sorted(set(before) - set(after)):
         return Decision(Verdict.INCONCLUSIVE, f"no result for {', '.join(missing)}; run it again")
     if errors > ERRORS * len(change):
@@ -47,6 +71,31 @@ def decide(baseline: list[dict], change: list[dict]) -> Decision:
     if more > MORE_TOKENS:
         return Decision(Verdict.RED, f"{more:.0%} more tokens for each task; {said}", lost)
     return Decision(Verdict.GREEN, f"{said}; {more:+.0%} tokens", lost)
+
+
+def read(folders: list[Path]) -> list[dict]:
+    """All attempts in these run folders, with those that failed because of us."""
+    files = [folder / name for folder in folders for name in ("results.jsonl", "errors.jsonl")]
+    return [json.loads(line) for file in files if file.exists() for line in file.read_text(encoding="utf-8").splitlines()]
+
+
+def save_baseline(rows: list[dict], path: Path, **about) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    kept = sorted(({key: row.get(key) for key in KEPT} for row in rows if not row["error"]), key=lambda row: row["task"])
+    lines = ",\n  ".join(json.dumps(row) for row in kept)
+    path.write_text(f'{{\n "about": {json.dumps(about)},\n "rows": [\n  {lines}\n ]\n}}\n', encoding="utf-8", newline="\n")
+
+
+def explain(decision: Decision, baseline: list[dict], change: list[dict]) -> str:
+    """For the summary of the pull request."""
+    before, after = _by_task(baseline), _by_task(change)
+    lines = [f"## {decision.verdict.upper()}", "", decision.reason, "", "| Task | Baseline | This change |", "|---|---|---|"]
+    order = decision.lost + [task for task in sorted(before) if task not in decision.lost]
+    return "\n".join(lines + [f"| {task} | {_solved(before[task])} | {_solved(after.get(task, []))} |" for task in order])
+
+
+def _solved(rows: list[dict]) -> str:
+    return f"{sum(row['passed'] for row in rows)}/{len(rows)}"
 
 
 def _by_task(rows: list[dict]) -> dict[str, list[dict]]:

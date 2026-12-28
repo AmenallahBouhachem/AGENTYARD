@@ -1,0 +1,121 @@
+# Does this change make the agent worse? 15 tasks, 3 tries each, one machine per task, compared with baselines/main.json.
+# The model runs on the machine itself. So there is no key to protect, and pull requests from forks work the same way.
+name: eval gate
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      tasks:
+        description: Names of tasks, separated by spaces (empty = all tasks of the gate)
+        default: ""
+      attempts:
+        description: Tries for each task (10 for a new baseline)
+        default: "3"
+permissions:
+  contents: read
+concurrency:
+  group: eval-gate-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  MODEL: https://huggingface.co/bartowski/MiniCPM5-15B-A2.5B-GGUF/resolve/8af4eab0f09d09d81cfcaaa5b6e6b85be3ee128a/MiniCPM5-15B-A2.5B-IQ3_XXS.gguf
+  MODEL_SHA256: d1c85b62a84e34333f595562514a25910b4e4a13d63f6c21bf483ea2e2c7515a
+  ENGINE: https://github.com/ggml-org/llama.cpp/releases/download/b13648/llama-b13648-bin-ubuntu-x64.tar.gz
+  ENGINE_SHA256: 56a6b07a0cbaf54452211f8b508f8c87b4b83b2dc93b86f491bf928a309291e0
+
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      tasks: ${{ steps.choose.outputs.tasks }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with: { persist-credentials: false, fetch-depth: 0 }
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - id: choose
+        env:
+          ONLY: ${{ inputs.tasks }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          tasks=$(uv run agentyard tasks gate)
+          if [ -n "$ONLY" ]; then tasks=$(jq -cn --arg names "$ONLY" '$names | split(" ") | map(select(. != ""))'); fi
+          if [ -n "$BASE" ] && ! git diff --name-only "$BASE...HEAD" \
+              | grep -qE '^(agentyard|deploy|image|models|tasks|baselines)/|^uv.lock$|eval-gate.yml$'; then
+            echo "Nothing that the agent depends on has changed." >> "$GITHUB_STEP_SUMMARY"
+            tasks='[]'
+          fi
+          echo "tasks=$tasks" >> "$GITHUB_OUTPUT"
+
+  model:
+    needs: plan
+    if: needs.plan.outputs.tasks != '[]'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        id: cache
+        with: { path: model.gguf, key: minicpm5-iq3-xxs-d1c85b62, lookup-only: true }
+      - if: steps.cache.outputs.cache-hit != 'true'
+        run: curl -fsSL --retry 5 --retry-all-errors "$MODEL" -o model.gguf && echo "$MODEL_SHA256  model.gguf" | sha256sum -c
+
+  try:
+    needs: [plan, model]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        task: ${{ fromJSON(needs.plan.outputs.tasks) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with: { persist-credentials: false }
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with: { path: model.gguf, key: minicpm5-iq3-xxs-d1c85b62, fail-on-cache-miss: true }
+      - name: Start the model
+        run: |
+          curl -fsSL --retry 5 --retry-all-errors "$ENGINE" -o engine.tar.gz && echo "$ENGINE_SHA256  engine.tar.gz" | sha256sum -c
+          mkdir engine && tar xzf engine.tar.gz -C engine
+          server=$(find engine -name llama-server -type f)
+          nohup "$server" -m model.gguf --host 127.0.0.1 --port 8080 -c 16384 -np 1 -ctk q8_0 -ctv q8_0 -fa on -cram 0 --jinja > model.log 2>&1 &
+      - run: uv run python -u deploy/cluster.py up
+      - run: timeout 300 sh -c 'until curl -fs http://127.0.0.1:8080/health; do sleep 2; done'
+      - name: Try the task
+        env:
+          TASK: ${{ matrix.task }}
+          ATTEMPTS: ${{ inputs.attempts || '3' }}
+        run: uv run python -u -m agentyard.cli eval --name ci --model minicpm5 --only "$TASK" --attempts "$ATTEMPTS"
+      - name: How fast, and how much room is left
+        if: always()
+        run: grep -E "prompt eval time|       eval time" model.log | tail -6; df -h / | tail -1; free -g | sed -n 2p; nproc
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with: { name: "try-${{ matrix.task }}", path: runs/ci }
+
+  verdict:
+    name: eval gate
+    needs: [plan, model, try]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with: { persist-credentials: false }
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - name: Nothing to compare
+        if: needs.plan.outputs.tasks == '[]'
+        run: echo "Green - the agent is the same as before." >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: needs.plan.outputs.tasks != '[]'
+        with: { pattern: try-*, path: found }
+      - name: Compare with the baseline
+        if: github.event_name == 'pull_request' && needs.plan.outputs.tasks != '[]'
+        shell: bash # stops when the first command of a pipe fails
+        run: uv run agentyard gate found/try-* | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Offer the result as a new baseline
+        if: github.event_name == 'workflow_dispatch'
+        run: uv run agentyard baseline found/try-* --out new/main.json | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: github.event_name == 'workflow_dispatch'
+        with: { name: new-baseline, path: new/main.json }

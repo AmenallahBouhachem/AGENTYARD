@@ -1,10 +1,10 @@
-# Creates the same cluster as on a laptop, on a clean Linux machine, and checks that it isolates.
+# Creates the same cluster as on a laptop, on a clean Linux machine, and attacks it.
 name: cluster
 on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: [deploy/**, agentyard/kube.py, agentyard/doctor.py, .github/workflows/cluster.yml]
+    paths: [deploy/**, agentyard/**, security/**, tasks/**, tests/test_live.py, .github/workflows/cluster.yml]
 permissions:
   contents: read
 jobs:
@@ -17,6 +17,12 @@ jobs:
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
       - run: uv run python -u deploy/cluster.py up
       - run: uv run agentyard doctor
+      - name: Commands, files and agents in real pods
+        run: uv run pytest tests -m cluster -v
+      - name: The attacks
+        run: uv run pytest security -m cluster -v
+      - name: Every task can be solved, and is not solved by doing nothing
+        run: uv run agentyard tasks check
       - name: What the cluster says
         if: failure()
         run: |

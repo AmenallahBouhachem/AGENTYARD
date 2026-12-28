@@ -72,6 +72,14 @@ def test_a_task_is_read_from_its_folder(suite):
     ]
 
 
+def test_any_change_to_a_task_changes_its_version(tmp_path, suite):
+    before = suite[0].version
+    assert tasks.load(tmp_path)[0].version == before
+    (tmp_path / "alpha" / "verify.py").write_text("print('another check')")
+    assert tasks.load(tmp_path)[0].version != before
+    assert suite[1].version == tasks.load(tmp_path)[1].version
+
+
 def test_a_task_with_a_wrong_field_is_refused(tmp_path, suite):
     (tmp_path / "alpha" / "task.yaml").write_text("category: data\nprompt: x\ntimeout: 5\n")
     with pytest.raises(ValueError, match=r"alpha.*timeout"):
@@ -149,22 +157,27 @@ def test_leaving_too_much_behind_is_a_fail_but_a_mistake_of_ours_is_not_hidden(m
         runner.attempt(suite[0], 1, mistake, "tunnel")
 
 
+def test_only_our_own_failures_are_repeated(monkeypatch, suite):
+    outcomes = iter([{"error": True}, {"error": False, "passed": False}, {"error": True}, {"error": True}, {"error": True}])
+    monkeypatch.setattr(runner, "attempt", lambda *_: next(outcomes))
+    assert [row["error"] for row in runner.persist(suite[0], 1, runner.null, "tunnel")] == [True, False]
+    assert len(runner.persist(suite[0], 1, runner.null, "tunnel")) == runner.TRIES
+
+
 def test_a_run_continues_where_it_stopped(monkeypatch, suite, tmp_path):
-    out = tmp_path / "run"
-    done = []
+    out, done, broken = tmp_path / "run", [], {"beta"}
 
     def attempt(task, number, agent, tunnel, folder=None):
         done.append((task.id, number))
-        return {"task": task.id, "attempt": number, "passed": True, "error": task.id == "beta" and len(done) < 5}
+        return {"task": task.id, "attempt": number, "passed": True, "error": task.id in broken}
 
     monkeypatch.setattr(runner, "attempt", attempt)
-    first = runner.run(suite, 2, runner.null, "tunnel", out, parallel=1)
-    assert len(first) == 2  # both attempts at beta failed because of us, and are kept apart
-    assert len((out / "errors.jsonl").read_text().splitlines()) == 2
-    done.extend([None] * 5)
-    second = runner.run(suite, 2, runner.null, "tunnel", out, parallel=1)
-    assert [d for d in done[9:]] == [("beta", 1), ("beta", 2)]
-    assert len(second) == 4
+    assert len(runner.run(suite, 2, runner.null, "tunnel", out)) == 2  # beta never worked, and is kept apart
+    assert len((out / "errors.jsonl").read_text().splitlines()) == 2 * runner.TRIES
+    done.clear()
+    broken.clear()
+    assert len(runner.run(suite, 2, runner.null, "tunnel", out)) == 4
+    assert done == [("beta", 1), ("beta", 2)]
     assert [json.loads(line)["task"] for line in (out / "results.jsonl").read_text().splitlines()] == ["alpha", "alpha", "beta", "beta"]
 
 
