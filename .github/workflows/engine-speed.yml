@@ -1,0 +1,31 @@
+# Which build of the model, and which settings, are fastest on GitHub's machines? They have 4 processors and no GPU.
+name: engine speed
+on: workflow_dispatch
+permissions:
+  contents: read
+env:
+  FILES: https://huggingface.co/bartowski/MiniCPM5-15B-A2.5B-GGUF/resolve/8af4eab0f09d09d81cfcaaa5b6e6b85be3ee128a/MiniCPM5-15B-A2.5B
+  ENGINE: https://github.com/ggml-org/llama.cpp/releases/download/b13648/llama-b13648-bin-ubuntu-x64.tar.gz
+  ENGINE_SHA256: 56a6b07a0cbaf54452211f8b508f8c87b4b83b2dc93b86f491bf928a309291e0
+jobs:
+  measure:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        build: [IQ3_XXS, Q3_K_S, Q4_0, Q4_K_S]
+    steps:
+      - run: curl -fsSL --retry 5 --retry-all-errors "$ENGINE" -o engine.tar.gz && echo "$ENGINE_SHA256  engine.tar.gz" | sha256sum -c && tar xzf engine.tar.gz
+      - run: curl -fsSL --retry 5 --retry-all-errors "$FILES-${{ matrix.build }}.gguf" -o model.gguf
+      - name: Reading and writing, at the start of a conversation and 4000 tokens later
+        shell: bash
+        run: |
+          bench=$(find . -name llama-bench -type f)
+          lscpu | grep -E "Model name|^CPU\(s\)|Thread" | tee -a "$GITHUB_STEP_SUMMARY"
+          for kv in f16 q8_0; do
+            for threads in 4 2; do
+              if [ "$kv$threads" = "q8_02" ]; then continue; fi
+              "$bench" -m model.gguf -t "$threads" -ctk "$kv" -ctv "$kv" -fa on -p 512 -n 48 -d 0,4096 -r 2 -o md 2> /dev/null | tee -a "$GITHUB_STEP_SUMMARY"
+            done
+          done
