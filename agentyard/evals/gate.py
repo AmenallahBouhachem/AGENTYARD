@@ -62,7 +62,7 @@ def decide(baseline: list[dict], change: list[dict]) -> Decision:
     if change_in.value <= -DROP and change_in.high < 0:
         return Decision(Verdict.RED, said, lost)
 
-    more = _tokens(after) / _tokens(before) - 1
+    more = _tokens({task: after[task] for task in before}) / _tokens(before) - 1  # a new task has nothing to compare with
     if more > MORE_TOKENS:
         return Decision(Verdict.RED, f"{more:.0%} more tokens for each task; {said}", lost)
     return Decision(Verdict.GREEN, f"{said}; {more:+.0%} tokens", lost)

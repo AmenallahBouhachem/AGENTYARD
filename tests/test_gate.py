@@ -87,3 +87,8 @@ def test_without_a_baseline_nothing_is_decided(tmp_path, capsys):
 
 def test_the_tasks_of_the_gate_exist():
     assert len(tasks.load(only=list(gate.TASKS))) == 10
+
+
+def test_a_task_without_a_baseline_does_not_count_as_more_tokens():
+    new_task = [{"task": "new", "passed": True, "tokens": 90_000, "error": False}] * 3
+    assert decide(rows(9, 10), rows(9) + new_task).verdict is Verdict.GREEN
