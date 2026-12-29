@@ -27,7 +27,7 @@ class Stop(StrEnum):
 
 @dataclass(frozen=True)
 class Limits:
-    steps: int = 25
+    steps: int = 4
     seconds: float = 900
     tokens: int = 400_000  # read and written, over all steps
     written: int = 12_000  # over all steps. Unlike the clock, this is the same on a slow machine
