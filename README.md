@@ -1,12 +1,21 @@
 # AgentYard
 
+[![ci](https://github.com/AmenallahBouhachem/AGENTYARD/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/AmenallahBouhachem/AGENTYARD/actions/workflows/ci.yml)
+[![cluster](https://github.com/AmenallahBouhachem/AGENTYARD/actions/workflows/cluster.yml/badge.svg?branch=main)](https://github.com/AmenallahBouhachem/AGENTYARD/actions/workflows/cluster.yml)
+
 **An agent runtime on Kubernetes where all code written by a model runs in an isolated gVisor pod.**
 
 A model's tool calls are code nobody has read. AgentYard never runs them on your machine: each task gets its own pod from a
 warm pool, with its own kernel, no network, no credentials and hard limits. The pod is deleted when the task ends.
 
-> Work in progress. The runtime, the security tests, the judge and a suite of 50 tasks work. The results of two models and the first baseline
-> of the CI gate come next.
+| What was measured | Result |
+|---|---|
+| Start of a sandbox, median of 50 | **0.06 s** from the warm pool, 0.92 s for a new pod |
+| MiniCPM5-15B, pass@1 on 25 tasks | **76%** (95% interval 60% to 92%) |
+| Nanbeige4.3-3B, pass@1 on the same tasks | being measured |
+| A change that makes the agent worse | [red](https://github.com/AmenallahBouhachem/AGENTYARD/pull/3): -65 points (-85 to -43) |
+| A change that does not matter | [green](https://github.com/AmenallahBouhachem/AGENTYARD/pull/2): -2 points (-10 to +7) |
+| Attacks from inside a sandbox | 12 of 12 contained |
 
 ```
   agentyard run ──► agent loop ◄──► model (OpenAI-compatible, runs locally)
@@ -31,6 +40,9 @@ uv run agentyard exec "uname -r"   # a command in a fresh sandbox
 uv run deploy/cluster.py down
 ```
 
+The workflow [`cluster`](.github/workflows/cluster.yml) does the same on a new Linux machine after every change, with all security tests and
+the check of all 50 tasks.
+
 With a model behind an OpenAI-compatible address, for example [TierServe](https://github.com/AmenallahBouhachem/TIERSERVE):
 
 ```
@@ -42,8 +54,8 @@ uv run agentyard run "Fix slug.py so that check_slug.py passes" --file examples/
 50 tasks written for this project. 45 have one right result: data analysis, broken Python programs, file conversion and shell work. The
 other 5 ask for a short report. Each try runs in a fresh pod.
 
-**Right or wrong is decided by a script, not by a model.** The result is checked **in a second pod that the agent has never been in**, by a script it never sees. The agent's code runs there
-only as a child process, so it can fail but it cannot declare itself right.
+**Right or wrong is decided by a script, not by a model.** The result is checked **in a second pod that the agent has never been in**, by a
+script it never sees. The agent's code runs there only as a child process, so it can fail but it cannot declare itself right.
 
 ```
 uv run agentyard tasks check                                   # solutions pass, doing nothing fails
@@ -52,9 +64,9 @@ uv run agentyard report first
 ```
 
 **Only the 5 reports go to an LLM judge,** because no script can tell whether a summary is good. It answers yes, no or unknown to each
-point of a fixed list, and it does not see which model wrote the text. In a test, it accepted the 5
-reference reports and noticed the one planted error in each of 5 changed ones. That is a small test, and it has not been compared with human
-labels yet, so its score is shown apart and is not part of the gate in CI. `label` and `agreement` are there for that comparison.
+point of a fixed list, and it does not see which model wrote the text. In a test, it accepted the 5 reference reports and noticed the one
+planted error in each of 5 changed ones. That is a small test, and it has not been compared with human labels yet. So its score is shown apart
+and cannot block a change. `label` and `agreement` are there for that comparison.
 
 ```
 uv run agentyard judge runs/first                              # with the judge from models/judge.toml running
@@ -90,6 +102,27 @@ same pod without the network policy, because a blocked attack proves nothing if 
 | Run forever | stopped at the time limit |
 | Reach the host's kernel | the pod talks to gVisor's |
 
+## Results
+
+25 of the 45 checked tasks, drawn at random within each category, one try each. One try was repeated,
+because a mistake in AgentYard had deleted its pod too early.
+
+| | MiniCPM5-15B-A2.5B |
+|---|---|
+| Solved | 19 of 25 |
+| pass@1, 95% interval | 76%, 60% to 92% |
+| Data analysis, bug fixes, conversion, shell | 6 of 8, 5 of 7, 4 of 6, 4 of 4 |
+| Tokens per try, read and written | 59,000 |
+| The same at a price of $0.12 and $0.36 per million | $8.47 for 1,000 tries |
+| Build, machine | Q3_K_S, GitHub's free machines (4 processors, no GPU) |
+| Time per try, median and p95 | 23 min and 55 min |
+
+The price is the median that [Artificial Analysis](https://artificialanalysis.ai/models/minicpm5-15b-a2-5b) compares this model with. Nobody was
+charged: the models ran locally. With so few tasks, only large differences between two models mean something.
+
+**What went wrong in the 6 failures:** three tries used up the 12,000 tokens without finishing, one ran out of steps, one filled its context with
+long output, and one missed a special case (`nan` as a temperature).
+
 ## What does the isolation cost?
 
 Measured with `uv run agentyard bench` on a laptop: Intel Core i7-10750H, 16 GB of RAM, Windows 11, one kind node in Docker Desktop.
@@ -105,9 +138,9 @@ Measured with `uv run agentyard bench` on a laptop: Intel Core i7-10750H, 16 GB 
 | Write, read and delete 3,000 small files | 0.18 s | 1.08 s | 6.0x |
 | Start 200 programs | 0.10 s | 0.81 s | 7.7x |
 
-runc measured against itself gives 1.0x, so the differences are not noise. For an agent they hardly matter: over 183
-tries, the tool calls took 0.1% of the time and the model the rest. Whole tries without a model (two pods, files in and out, the check) run at 48 per minute one after the other and at 60 per
-minute four at a time, because a warm pool of two pods is soon empty.
+runc measured against itself gives 1.0x, so the differences are not noise. For an agent they hardly matter: over 183 tries, the tool calls
+took 0.1% of the time and the model the rest. Whole tries without a model (two pods, files in and out, the check) run at 48 per minute one
+after the other and at 60 per minute four at a time, because a warm pool of two pods is soon empty.
 
 ## Found on the way
 
