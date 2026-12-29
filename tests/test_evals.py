@@ -9,7 +9,7 @@ import pytest
 
 from agentyard.agent import Result, Stop
 from agentyard.evals import runner, tasks
-from agentyard.sandbox import Output, SandboxDied, SandboxError, inside
+from agentyard.sandbox import LIFETIME, Output, SandboxDied, SandboxError, inside
 
 
 @pytest.fixture
@@ -243,3 +243,8 @@ def test_no_file_of_a_task_is_ignored_by_git():
         ["git", "status", "--short", "--ignored", "tasks", "examples"], capture_output=True, text=True, check=True, cwd=tasks.FOLDER.parent
     )
     assert [line for line in ignored.stdout.splitlines() if line.startswith("!!") and "__pycache__" not in line] == []
+
+
+def test_a_try_must_end_before_the_cluster_deletes_its_pod():
+    with pytest.raises(ValueError, match="deletes the pod"):
+        runner.with_model(None, minutes=LIFETIME)

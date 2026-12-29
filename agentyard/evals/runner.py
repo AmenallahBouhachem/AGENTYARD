@@ -13,7 +13,7 @@ from agentyard.agent import Limits, Result, Stop
 from agentyard.evals.tasks import Task, pack_files
 from agentyard.kube import run as command
 from agentyard.model import Model
-from agentyard.sandbox import SandboxDied, SandboxError, Tunnel, claim
+from agentyard.sandbox import LIFETIME, SandboxDied, SandboxError, Tunnel, claim
 
 Agent = Callable[[Task, object, Callable[[dict], None]], Result]
 CHECKING = Path(__file__).with_name("checking.py")  # never imported here: it belongs into the pod
@@ -23,6 +23,8 @@ NOT_ITS_FAULT = (Stop.SANDBOX_ERROR, Stop.MODEL_ERROR)
 
 def with_model(model: Model, minutes: float | None = None) -> Agent:
     """`minutes` replaces the time limit of every task: on a slow machine, that limit would measure the machine and not the agent."""
+    if minutes and minutes > LIFETIME - 10:
+        raise ValueError(f"at most {LIFETIME - 10} minutes: the cluster deletes the pod of a try after {LIFETIME}")
 
     def solve(task, sandbox, log):
         return agents.solve(task.prompt, model, sandbox, Limits(seconds=minutes * 60 if minutes else task.timeout_s), log)

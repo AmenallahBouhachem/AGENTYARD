@@ -1,5 +1,5 @@
 {
- "about": {"model": "minicpm5-q3-k-s-b94c1715", "made": "2026-12-29", "attempts": 47},
+ "about": {"model": "minicpm5-q3-k-s-b94c1715", "made": "2026-12-29", "attempts": 56},
  "rows": [
   {"task": "data-library-loans", "passed": true, "tokens": 16618, "error": false, "version": "2a272027f08c"},
   {"task": "data-library-loans", "passed": true, "tokens": 16244, "error": false, "version": "2a272027f08c"},
@@ -25,6 +25,9 @@
   {"task": "data-stock-below-zero", "passed": true, "tokens": 36725, "error": false, "version": "5524087d6b36"},
   {"task": "data-stock-below-zero", "passed": true, "tokens": 36371, "error": false, "version": "5524087d6b36"},
   {"task": "data-stock-below-zero", "passed": true, "tokens": 17778, "error": false, "version": "5524087d6b36"},
+  {"task": "fix-invoice-cents", "passed": true, "tokens": 57114, "error": false, "version": "11fc0fcd2e9c"},
+  {"task": "fix-invoice-cents", "passed": true, "tokens": 110138, "error": false, "version": "11fc0fcd2e9c"},
+  {"task": "fix-invoice-cents", "passed": true, "tokens": 59774, "error": false, "version": "11fc0fcd2e9c"},
   {"task": "fix-invoice-cents", "passed": true, "tokens": 22909, "error": false, "version": "11fc0fcd2e9c"},
   {"task": "fix-slug", "passed": true, "tokens": 12020, "error": false, "version": "1289f9d14aec"},
   {"task": "fix-slug", "passed": true, "tokens": 35631, "error": false, "version": "1289f9d14aec"},
@@ -44,7 +47,13 @@
   {"task": "shell-nested-archives", "passed": false, "tokens": 73512, "error": false, "version": "760b385fd9b9"},
   {"task": "shell-nested-archives", "passed": false, "tokens": 195032, "error": false, "version": "760b385fd9b9"},
   {"task": "shell-nested-archives", "passed": false, "tokens": 202310, "error": false, "version": "760b385fd9b9"},
+  {"task": "transform-json-to-table", "passed": false, "tokens": 32329, "error": false, "version": "65910a15a615"},
+  {"task": "transform-json-to-table", "passed": true, "tokens": 96710, "error": false, "version": "65910a15a615"},
+  {"task": "transform-json-to-table", "passed": false, "tokens": 142812, "error": false, "version": "65910a15a615"},
   {"task": "transform-json-to-table", "passed": true, "tokens": 23409, "error": false, "version": "65910a15a615"},
+  {"task": "transform-markdown-table", "passed": true, "tokens": 68887, "error": false, "version": "58f6dfb0f8a8"},
+  {"task": "transform-markdown-table", "passed": true, "tokens": 73886, "error": false, "version": "58f6dfb0f8a8"},
+  {"task": "transform-markdown-table", "passed": true, "tokens": 42743, "error": false, "version": "58f6dfb0f8a8"},
   {"task": "transform-markdown-table", "passed": true, "tokens": 37463, "error": false, "version": "58f6dfb0f8a8"},
   {"task": "transform-markdown-table", "passed": true, "tokens": 23221, "error": false, "version": "58f6dfb0f8a8"},
   {"task": "transform-markdown-table", "passed": true, "tokens": 49336, "error": false, "version": "58f6dfb0f8a8"}

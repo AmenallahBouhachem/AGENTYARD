@@ -22,6 +22,7 @@ from agentyard.kube import KUBECONFIG, NAMESPACE, KubeError, tool
 WORKSPACE = "/workspace"
 KEEP = 6000  # bytes of output kept at each end
 LOOK_EVERY = 2  # seconds between two looks at the pod while it works
+LIFETIME = 120  # minutes until the cluster deletes a pod by itself, in case the program that took it was killed
 DYING = 10  # seconds a pod may be out of reach before the cluster says that it is dead
 
 # The output goes to a file: it can be longer than a reply may be, both ends are wanted, and it survives a timeout.
@@ -179,8 +180,8 @@ class Tunnel(ConnectionStrategy):
 
 
 @contextmanager
-def claim(tunnel: Tunnel, pool: str = "warm", minutes: float = 60) -> Iterator[Sandbox]:
-    """Take a pod and delete it afterwards. If this program is killed, the cluster deletes it after `minutes`."""
+def claim(tunnel: Tunnel, pool: str = "warm", minutes: float = LIFETIME) -> Iterator[Sandbox]:
+    """Take a pod and delete it afterwards."""
     api = _api()
     sdk = _client(api)  # one for each claim: the SDK does not promise to be safe between threads
     started = time.monotonic()
