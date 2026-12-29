@@ -86,4 +86,4 @@ def test_without_a_baseline_nothing_is_decided(tmp_path, capsys):
 
 
 def test_the_tasks_of_the_gate_exist():
-    assert len(tasks.load(only=list(gate.TASKS))) == 15
+    assert len(tasks.load(only=list(gate.TASKS))) == 10

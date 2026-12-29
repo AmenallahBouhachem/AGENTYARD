@@ -8,24 +8,18 @@ from pathlib import Path
 
 from agentyard.evals.stats import difference
 
-# Run on every pull request. A task that is always solved cannot show a loss soon enough, and one that is almost never solved
-# cannot show it at all, like fix-csv-reader (1 of 10). fix-cache is left out because it takes the most time.
+# Run on every pull request, so they are the quick ones. A task that is almost never solved cannot show a loss, like fix-csv-reader.
 TASKS = (
-    "data-exchange-rates",
     "data-library-loans",
     "data-overtime",
-    "data-phone-duplicates",
+    "data-recipe-cost",
     "data-stock-below-zero",
-    "fix-billing-months",
     "fix-invoice-cents",
-    "fix-room-booking",
     "fix-slug",
     "shell-config-chain",
-    "shell-log-cleanup",
     "shell-nested-archives",
+    "transform-json-to-table",
     "transform-markdown-table",
-    "transform-settings",
-    "transform-subtitles",
 )
 BASELINE = Path(__file__).parents[2] / "baselines" / "main.json"
 KEPT = ("task", "passed", "tokens", "error", "version")

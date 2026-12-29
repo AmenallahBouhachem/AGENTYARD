@@ -5,8 +5,8 @@
 A model's tool calls are code nobody has read. AgentYard never runs them on your machine: each task gets its own pod from a
 warm pool, with its own kernel, no network, no credentials and hard limits. The pod is deleted when the task ends.
 
-> Work in progress. The runtime, the security tests and a suite of 50 tasks work. Results, the first baseline of the CI gate and the check of the
-> LLM judge against human labels come next.
+> Work in progress. The runtime, the security tests, the judge and a suite of 50 tasks work. The results of two models and the first baseline
+> of the CI gate come next.
 
 ```
   agentyard run ──► agent loop ◄──► model (OpenAI-compatible, runs locally)
@@ -52,9 +52,9 @@ uv run agentyard report first
 ```
 
 **Only the 5 reports go to an LLM judge,** because no script can tell whether a summary is good. It answers yes, no or unknown to each
-point of a fixed list, and it does not see which model wrote the text. How far it can be trusted is measured against labels made by hand
-(Cohen's kappa). In a first test, it accepted the 5 reference reports and noticed the one planted error in each of 5 changed ones. It is not
-part of the gate in CI.
+point of a fixed list, and it does not see which model wrote the text. In a test, it accepted the 5
+reference reports and noticed the one planted error in each of 5 changed ones. That is a small test, and it has not been compared with human
+labels yet, so its score is shown apart and is not part of the gate in CI. `label` and `agreement` are there for that comparison.
 
 ```
 uv run agentyard judge runs/first                              # with the judge from models/judge.toml running
@@ -64,10 +64,10 @@ uv run agentyard agreement runs/first
 
 The workflow `full evaluation` runs all tasks with one of the models on GitHub's free machines, one machine for each task.
 
-**On every pull request**, 15 of the tasks run on GitHub, three tries each, with the model on the machine itself. The change is red if
+**On every pull request**, 10 quick tasks run on GitHub, three tries each, with the model on the machine itself. The change is red if
 pass@1 drops by at least 10 points and the 95% interval of the difference excludes zero, or if it needs 30% more tokens. Too many
-infrastructure failures give "inconclusive", never green. This finds large drops, not small ones: in a simulation it caught 92% of
-20-point drops and 41% of 10-point drops, with 2% false alarms.
+infrastructure failures give "inconclusive", never green. This finds large drops, not small ones: in a simulation it caught 97% of
+30-point drops, 79% of 20-point drops and a third of 10-point drops, with 3 to 4% false alarms.
 
 A try ends after 25 steps or 12,000 written tokens. A time limit would measure the machine: in the first baseline, some of GitHub's machines
 were two to three times slower than others, and the clock ended 41 of 140 tries. Now it only catches a try that hangs.

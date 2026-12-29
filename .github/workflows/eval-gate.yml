@@ -1,4 +1,4 @@
-# Does this change make the agent worse? 15 tasks, 3 tries each, one machine per task, compared with baselines/main.json.
+# Does this change make the agent worse? 10 tasks, 3 tries each, one machine per task, compared with baselines/main.json.
 # The model runs on the machine itself. So there is no key to protect, and pull requests from forks work the same way.
 name: eval gate
 on:
@@ -10,8 +10,8 @@ on:
         description: Names of tasks, separated by spaces (empty = all tasks of the gate)
         default: ""
       attempts:
-        description: Tries for each task on each of its two machines (5 for a new baseline)
-        default: "5"
+        description: Tries for each task on each of its two machines (3 for a new baseline)
+        default: "3"
 permissions:
   contents: read
 concurrency:
@@ -70,7 +70,13 @@ jobs:
       - name: Compare with the baseline
         if: github.event_name == 'pull_request' && needs.plan.outputs.tasks != '[]'
         shell: bash # stops when the first command of a pipe fails
-        run: uv run agentyard gate found/try-* | tee -a "$GITHUB_STEP_SUMMARY"
+        env:
+          BASE: ${{ github.event.pull_request.base.ref }}
+        # The baseline of the branch it goes to, so that a change cannot bring its own.
+        run: |
+          git fetch --depth 1 origin "$BASE"
+          git checkout FETCH_HEAD -- baselines
+          uv run agentyard gate found/try-* | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Offer the result as a new baseline
         if: github.event_name == 'workflow_dispatch'
         run: uv run agentyard baseline found/try-* --out new/main.json | tee -a "$GITHUB_STEP_SUMMARY"
