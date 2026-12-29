@@ -6,7 +6,21 @@ from agentyard.doctor import Result
 
 @pytest.mark.parametrize(
     "command",
-    [[], ["doctor"], ["exec"], ["run"], ["tasks"], ["eval"], ["report"], ["judge"], ["label"], ["agreement"], ["gate"], ["bench"]],
+    [
+        [],
+        ["doctor"],
+        ["exec"],
+        ["run"],
+        ["tasks"],
+        ["eval"],
+        ["report"],
+        ["judge"],
+        ["label"],
+        ["agreement"],
+        ["gate"],
+        ["bench"],
+        ["merge"],
+    ],
 )
 def test_every_command_explains_itself(command, capsys):
     with pytest.raises(SystemExit) as end:

@@ -30,6 +30,7 @@ class Limits:
     steps: int = 25
     seconds: float = 900
     tokens: int = 400_000  # read and written, over all steps
+    written: int = 12_000  # over all steps. Unlike the clock, this is the same on a slow machine
 
 
 @dataclass
@@ -77,10 +78,11 @@ def _loop(messages, model, sandbox, limits, log, result, started) -> None:
         if left <= 0:
             result.stop = Stop.TIME_LIMIT
             return
-        if result.tokens_in + result.tokens_out >= limits.tokens:
+        room = limits.written - result.tokens_out
+        if room <= 0 or result.tokens_in + result.tokens_out >= limits.tokens:
             result.stop = Stop.TOKEN_LIMIT
             return
-        reply = model.ask(messages, tools.DEFINITIONS, timeout=left)
+        reply = model.ask(messages, tools.DEFINITIONS, timeout=left, more={"max_tokens": room})
         messages.append(reply.message)
         log({"event": "reply", **asdict(reply)})
         result.steps += 1
@@ -91,7 +93,8 @@ def _loop(messages, model, sandbox, limits, log, result, started) -> None:
         result.model_seconds += reply.seconds
         wanted = reply.message.get("tool_calls") or []
         if reply.finish == "length":
-            result.stop = Stop.LENGTH  # its last tool call may be incomplete, so none of them run
+            # Its last tool call may be incomplete, so none of them run.
+            result.stop = Stop.TOKEN_LIMIT if result.tokens_out >= limits.written else Stop.LENGTH
             return
         if not wanted:
             result.stop, result.answer = Stop.FINAL, reply.message.get("content") or ""

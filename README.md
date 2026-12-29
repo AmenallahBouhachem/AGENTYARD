@@ -53,7 +53,8 @@ uv run agentyard report first
 
 **Only the 5 reports go to an LLM judge,** because no script can tell whether a summary is good. It answers yes, no or unknown to each
 point of a fixed list, and it does not see which model wrote the text. How far it can be trusted is measured against labels made by hand
-(Cohen's kappa). It is not part of the gate in CI.
+(Cohen's kappa). In a first test, it accepted the 5 reference reports and noticed the one planted error in each of 5 changed ones. It is not
+part of the gate in CI.
 
 ```
 uv run agentyard judge runs/first                              # with the judge from models/judge.toml running
@@ -61,10 +62,15 @@ uv run agentyard label runs/first                              # label the same 
 uv run agentyard agreement runs/first
 ```
 
+The workflow `full evaluation` runs all tasks with one of the models on GitHub's free machines, one machine for each task.
+
 **On every pull request**, 15 of the tasks run on GitHub, three tries each, with the model on the machine itself. The change is red if
 pass@1 drops by at least 10 points and the 95% interval of the difference excludes zero, or if it needs 30% more tokens. Too many
 infrastructure failures give "inconclusive", never green. This finds large drops, not small ones: in a simulation it caught 92% of
 20-point drops and 41% of 10-point drops, with 2% false alarms.
+
+A try ends after 25 steps or 12,000 written tokens. A time limit would measure the machine: in the first baseline, some of GitHub's machines
+were two to three times slower than others, and the clock ended 41 of 140 tries. Now it only catches a try that hangs.
 
 Every rate comes with a 95% interval that resamples tasks, not tries: ten tries on one task are not ten tasks. Tries that fail because
 of the infrastructure are repeated, listed separately and never counted against the agent. A failure of the agent is never repeated.
@@ -84,6 +90,25 @@ same pod without the network policy, because a blocked attack proves nothing if 
 | Run forever | stopped at the time limit |
 | Reach the host's kernel | the pod talks to gVisor's |
 
+## What does the isolation cost?
+
+Measured with `uv run agentyard bench` on a laptop: Intel Core i7-10750H, 16 GB of RAM, Windows 11, one kind node in Docker Desktop.
+
+| 50 starts each, taking turns | Ready, median | Ready, p95 |
+|---|---|---|
+| From the warm pool | 0.06 s | 0.13 s |
+| A new pod | 0.92 s | 1.71 s |
+
+| The same work, median of 5 | runc | gVisor | |
+|---|---|---|---|
+| Computing in Python | 1.27 s | 1.36 s | 1.1x |
+| Write, read and delete 3,000 small files | 0.18 s | 1.08 s | 6.0x |
+| Start 200 programs | 0.10 s | 0.81 s | 7.7x |
+
+runc measured against itself gives 1.0x, so the differences are not noise. For an agent they hardly matter: over 183
+tries, the tool calls took 0.1% of the time and the model the rest. Whole tries without a model (two pods, files in and out, the check) run at 48 per minute one after the other and at 60 per
+minute four at a time, because a warm pool of two pods is soon empty.
+
 ## Found on the way
 
 - **gVisor pods could use swap past their memory limit.** Kubernetes forbids swap for the container's cgroup, but gVisor runs in the
@@ -97,6 +122,7 @@ same pod without the network policy, because a blocked attack proves nothing if 
 uv run pytest                        # no cluster and no model needed
 uv run pytest tests -m cluster       # against the running cluster
 uv run pytest security -m cluster    # the attacks
+uv run pytest tests -m judge         # does the judge notice a planted error in each report?
 ```
 
 Licence: [MIT](LICENSE).

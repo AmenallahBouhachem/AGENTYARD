@@ -8,20 +8,21 @@ from pathlib import Path
 
 from agentyard.evals.stats import difference
 
-# Run on every pull request. The easiest data tasks are left out: a task that is always solved cannot show a loss soon enough.
+# Run on every pull request. A task that is always solved cannot show a loss soon enough, and one that is almost never solved
+# cannot show it at all, like fix-csv-reader (1 of 10). fix-cache is left out because it takes the most time.
 TASKS = (
     "data-exchange-rates",
+    "data-library-loans",
     "data-overtime",
     "data-phone-duplicates",
     "data-stock-below-zero",
     "fix-billing-months",
-    "fix-cache",
-    "fix-csv-reader",
     "fix-invoice-cents",
     "fix-room-booking",
     "fix-slug",
     "shell-config-chain",
     "shell-log-cleanup",
+    "shell-nested-archives",
     "transform-markdown-table",
     "transform-settings",
     "transform-subtitles",

@@ -22,10 +22,11 @@ def calls(*wanted, text=None, finish="tool_calls", tokens=(100, 10)):
 
 class FakeModel:
     def __init__(self, *replies):
-        self.replies, self.seen = list(replies), []
+        self.replies, self.seen, self.room = list(replies), [], []
 
     def ask(self, messages, tools, timeout=None, more=None):
         self.seen.append(json.loads(json.dumps(messages)))
+        self.room.append((more or {}).get("max_tokens"))
         reply = self.replies.pop(0) if len(self.replies) > 1 else self.replies[0]  # the last one repeats
         if isinstance(reply, Exception):
             raise reply

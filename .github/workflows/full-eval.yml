@@ -1,0 +1,62 @@
+# Every task, with one of the models. Takes some hours, so it runs only when someone starts it.
+name: full evaluation
+on:
+  workflow_dispatch:
+    inputs:
+      model:
+        type: choice
+        options: [minicpm5, nanbeige]
+      tasks:
+        description: Names of tasks, separated by spaces (empty = all)
+        default: ""
+      attempts:
+        description: Tries for each task
+        default: "3"
+permissions:
+  contents: read
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      tasks: ${{ steps.choose.outputs.tasks }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with: { persist-credentials: false }
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - id: choose
+        env:
+          ONLY: ${{ inputs.tasks }}
+        run: |
+          tasks=$(uv run agentyard tasks names)
+          if [ -n "$ONLY" ]; then tasks=$(jq -cn --arg names "$ONLY" '$names | split(" ") | map(select(. != ""))'); fi
+          echo "tasks=$tasks" >> "$GITHUB_OUTPUT"
+
+  try:
+    needs: plan
+    uses: ./.github/workflows/try.yml
+    with:
+      tasks: ${{ needs.plan.outputs.tasks }}
+      attempts: ${{ inputs.attempts }}
+      model: ${{ inputs.model }}
+
+  report:
+    needs: [plan, try]
+    if: always() && needs.plan.result == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with: { persist-credentials: false }
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { pattern: try-*, path: found }
+      - name: Put the results together
+        shell: bash
+        env:
+          NAME: ${{ inputs.model }}
+        run: |
+          uv run agentyard merge "$NAME" found/try-*
+          uv run agentyard report "$NAME" | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: "run-${{ inputs.model }}", path: "runs/${{ inputs.model }}" }

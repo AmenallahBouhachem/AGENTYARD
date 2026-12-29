@@ -1,6 +1,8 @@
 """Results as Markdown tables."""
 
-from collections import defaultdict
+import json
+import shutil
+from collections import Counter, defaultdict
 from pathlib import Path
 
 import numpy as np
@@ -22,12 +24,32 @@ def read(folder: Path) -> tuple[list[dict], int]:
     return [row for row in rows if row["passed"] is not None], len(read_lines(folder / "errors.jsonl"))
 
 
+def merge(out: Path, parts: list[Path]) -> None:
+    """One run from parts that ran on different machines."""
+    files = {name: [row for part in parts for row in read_lines(part / f"{name}.jsonl")] for name in ("results", "errors", "made_with")}
+    tries = Counter(f"{row['task']} #{row['attempt']}" for row in files["results"])
+    if twice := [name for name, count in tries.items() if count > 1]:
+        raise ValueError(f"more than one result for {', '.join(twice)}")
+    if out.exists():
+        raise ValueError(f"{out} exists already")
+    for part in parts:
+        for name in ("answers", "logs"):
+            if (part / name).exists():
+                shutil.copytree(part / name, out / name, dirs_exist_ok=True)
+    out.mkdir(parents=True, exist_ok=True)
+    for name, rows in files.items():
+        (out / f"{name}.jsonl").write_text("".join(json.dumps(row, ensure_ascii=False) + "\n" for row in rows), encoding="utf-8")
+
+
 def table(runs: dict[str, tuple[list[dict], int]]) -> str:
     lines = [
         "| Run | Model | pass@1 | 95% interval | Tasks x tries | Tokens per try | API cost of 1,000 tries* | Time, median | Time, p95 | Our errors |",
         "|---|---|---|---|---|---|---|---|---|---|",
     ]
     for name, (rows, errors) in runs.items():
+        if not rows:
+            lines.append(f"| {name} | nothing to count yet | | | | | | | | {errors} |")
+            continue
         rate = pass_rate({task: [row["passed"] for row in found] for task, found in _by_task(rows).items()})
         tokens = _per_try(rows, "tokens")
         dollars = (_per_try(rows, "tokens_in") * PRICE[0] + _per_try(rows, "tokens_out") * PRICE[1]) / 1000  # for 1,000 tries

@@ -39,6 +39,8 @@ def test_every_call_of_a_reply_gets_its_own_answer():
     [
         (Stop.STEP_LIMIT, [LOOK], [], Limits(steps=3)),
         (Stop.TOKEN_LIMIT, [LOOK], [], Limits(tokens=250)),
+        (Stop.TOKEN_LIMIT, [LOOK], [], Limits(written=25)),
+        (Stop.TOKEN_LIMIT, [says("cut o", finish="length")], [], Limits(written=10)),
         (Stop.TIME_LIMIT, [LOOK], [], Limits(seconds=0)),
         (Stop.TIME_LIMIT, [OutOfTime("slow")], [], Limits()),
         (Stop.LENGTH, [says("cut o", finish="length")], [], Limits()),
@@ -52,6 +54,12 @@ def test_every_reason_to_stop(stop, replies, outputs, limits):
     result = solve("go", FakeModel(*replies), FakeSandbox(*outputs), limits)
     assert result.stop is stop
     assert result.steps <= 3
+
+
+def test_the_model_is_told_how_much_it_may_still_write():
+    model = FakeModel(LOOK, LOOK, says("done"))
+    solve("go", model, FakeSandbox(), Limits(written=50))
+    assert model.room == [50, 40, 30]
 
 
 def test_a_cut_off_reply_never_runs_its_tool_call():

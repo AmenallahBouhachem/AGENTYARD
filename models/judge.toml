@@ -1,6 +1,7 @@
-# Qwen4-35B-A3B judges the open answers after the agents are done. It needs about 11 GB of free RAM, so stop Docker first:
+# Qwen4-35B-A3B judges the open answers after the agents are done. It needs about 11 GB of free RAM, so stop Docker first.
+# With less RAM, --allow-ssd reads a part of it from the SSD: about 1.5 minutes for each answer.
 #   tierserve serve "$TIERSERVE_DATA/models/qwen4/Qwen4-35B-A3B-GSQ-RCO-IQ2_S-00001-of-00002.gguf" \
-#     --ngram "$TIERSERVE_DATA/models/qwen4/Qwen4-35B-A3B-ngram-Q8_0.gguf" --context 8192 --spare-ram 0.5
+#     --ngram "$TIERSERVE_DATA/models/qwen4/Qwen4-35B-A3B-ngram-Q8_0.gguf" --context 6144 --vram 3.3 --spare-ram 0.5 --allow-ssd
 [request]
 temperature = 0.0
 max_tokens = 1500

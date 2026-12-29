@@ -1,4 +1,4 @@
 category: fix
 prompt: |
   The web shop shows its products in pages, and customers report that one product on each page is missing, that there is sometimes an empty last
-  page, and that the row of page numbers is odd. The code is in pages.py. Fix it so that both functions do what their descriptions say.
+  page, and that the row of page numbers is wrong. The code is in pages.py. Fix it so that both functions do what their descriptions say.

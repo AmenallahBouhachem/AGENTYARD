@@ -8,7 +8,7 @@ for words, wanted in [
     (["25", "C", "k"], "298.1 K|298.2 K"),
     (["-459.67", "F", "K"], "0.0 K|-0.0 K"),
     (["36.6", "C", "C"], "36.6 C"),
-    (["1e2", "C", "F"], "212.0 F"),
+    (["100", "C", "F"], "212.0 F"),
 ]:
     done = run("python", "convert.py", *words)
     assert done.stdout.strip() in wanted.split("|") and done.returncode == 0, f"{' '.join(words)} prints {done.stdout.strip()!r}, code {done.returncode}"

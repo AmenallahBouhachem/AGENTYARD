@@ -32,7 +32,7 @@ def main(argv=None) -> int:
     p.add_argument("--url", default="http://127.0.0.1:8080/v1", help="an OpenAI-compatible address (default: TierServe on this PC)")
     p.set_defaults(run=run_agent)
     p = commands.add_parser("tasks", help="check that each task can be solved, and is not solved by doing nothing")
-    p.add_argument("action", choices=["check", "gate"], help="gate: only list the tasks that run on every pull request, as JSON")
+    p.add_argument("action", choices=["check", "gate", "names"], help="gate, names: only list the tasks of the gate, or all, as JSON")
     p.add_argument("--only", nargs="+", metavar="TASK")
     p.add_argument("--parallel", type=int, default=2)
     p.set_defaults(run=check_tasks)
@@ -48,6 +48,10 @@ def main(argv=None) -> int:
     p = commands.add_parser("report", help="compare runs")
     p.add_argument("names", nargs="+", metavar="NAME")
     p.set_defaults(run=report)
+    p = commands.add_parser("merge", help="make one run of parts that ran on different machines")
+    p.add_argument("name", metavar="NAME")
+    p.add_argument("folders", nargs="+", type=Path, metavar="FOLDER")
+    p.set_defaults(run=merge)
     p = commands.add_parser(
         "gate", help="compare a run with the baseline: exit code 0 is green, 1 is red, 2 means that it could not be decided"
     )
@@ -122,8 +126,8 @@ def run_agent(args) -> int:
 
 
 def check_tasks(args) -> int:
-    if args.action == "gate":
-        print(json.dumps(gate.TASKS))
+    if args.action != "check":
+        print(json.dumps(gate.TASKS if args.action == "gate" else [task.id for task in tasks.load()]))
         return 0
     chosen, wrong = tasks.load(only=args.only), 0
     with Tunnel() as tunnel, ThreadPoolExecutor(args.parallel) as pool:
@@ -165,6 +169,11 @@ def evaluate(args) -> int:
 
 def report(args) -> int:
     print(reports.table({name: reports.read(Path("runs") / name) for name in args.names}))
+    return 0
+
+
+def merge(args) -> int:
+    reports.merge(Path("runs") / args.name, args.folders)
     return 0
 
 

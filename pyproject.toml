@@ -20,8 +20,8 @@ build-backend = "hatchling.build"
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["deploy", "tests"]
-addopts = "-m 'not cluster'"
-markers = ["cluster: needs the running test cluster"]
+addopts = "-m 'not cluster and not judge'"
+markers = ["cluster: needs the running test cluster", "judge: needs the running judge model"]
 
 [tool.ruff]
 extend-exclude = ["examples", "tasks"]

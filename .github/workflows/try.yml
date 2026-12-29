@@ -1,0 +1,74 @@
+# Lets a model try tasks, one machine for each task. The model runs on the machine itself, so there is no key to protect.
+# Used by the gate and by the full evaluation. The results are the artifacts try-<task>-<round>.
+name: try
+on:
+  workflow_call:
+    inputs:
+      tasks: { type: string, required: true, description: Names of tasks as a JSON list }
+      attempts: { type: string, required: true, description: Tries for each task in each round }
+      rounds: { type: string, default: "[1]", description: A JSON list. Every round of a task gets its own machine }
+      model: { type: string, default: minicpm5 }
+permissions:
+  contents: read
+env:
+  # MiniCPM5: not the build for the laptop's GPU. On these processors, this one writes at least 1.4 times as fast (engine-speed.yml).
+  MODEL: ${{ inputs.model == 'nanbeige'
+    && 'https://huggingface.co/Nanbeige/Nanbeige4.3-3B-GGUF/resolve/fe50591c889c2beeb957f0bc39a9bec23783846f/Nanbeige4.3-3B-Q4_K_M.gguf'
+    || 'https://huggingface.co/bartowski/MiniCPM5-15B-A2.5B-GGUF/resolve/8af4eab0f09d09d81cfcaaa5b6e6b85be3ee128a/MiniCPM5-15B-A2.5B-Q3_K_S.gguf' }}
+  MODEL_SHA256: ${{ inputs.model == 'nanbeige'
+    && '13e6af49c47760a4f05cb438ca6d0828ff351f937e9f3fd78ae87a54b23c67d8'
+    || 'b94c1715110290169cb52e72ea5d63527eb8f57eeb0e623ff81e70e6f074a395' }}
+  CACHED: ${{ inputs.model == 'nanbeige' && 'nanbeige-q4-k-m-13e6af49' || 'minicpm5-q3-k-s-b94c1715' }}
+  # Nanbeige was trained for a cache in this format. For MiniCPM5, a smaller cache only made it slower.
+  KV: ${{ inputs.model == 'nanbeige' && 'q5_1' || 'f16' }}
+  ENGINE: https://github.com/ggml-org/llama.cpp/releases/download/b13648/llama-b13648-bin-ubuntu-x64.tar.gz
+  ENGINE_SHA256: 56a6b07a0cbaf54452211f8b508f8c87b4b83b2dc93b86f491bf928a309291e0
+
+jobs:
+  model:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        id: cache
+        with: { path: model.gguf, key: "${{ env.CACHED }}", lookup-only: true }
+      - if: steps.cache.outputs.cache-hit != 'true'
+        run: curl -fsSL --retry 5 --retry-all-errors "$MODEL" -o model.gguf && echo "$MODEL_SHA256  model.gguf" | sha256sum -c
+
+  try:
+    needs: model
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        task: ${{ fromJSON(inputs.tasks) }}
+        round: ${{ fromJSON(inputs.rounds) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with: { persist-credentials: false }
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with: { path: model.gguf, key: "${{ env.CACHED }}", fail-on-cache-miss: true }
+      - name: Start the model
+        run: |
+          curl -fsSL --retry 5 --retry-all-errors "$ENGINE" -o engine.tar.gz && echo "$ENGINE_SHA256  engine.tar.gz" | sha256sum -c
+          mkdir engine && tar xzf engine.tar.gz -C engine
+          server=$(find engine -name llama-server -type f)
+          nohup "$server" -m model.gguf -a "$CACHED" --host 127.0.0.1 --port 8080 -c 16384 -np 1 -t 4 -fa on -ctk "$KV" -ctv "$KV" -cram 0 --jinja > model.log 2>&1 &
+      - run: uv run python -u deploy/cluster.py up
+      - run: timeout 300 sh -c 'until curl -fs http://127.0.0.1:8080/health; do sleep 2; done'
+      - name: Try the task
+        env:
+          TASK: ${{ matrix.task }}
+          ATTEMPTS: ${{ inputs.attempts }}
+          NAME: ${{ inputs.model }}
+        # Some of GitHub's machines are three times as fast as others. So steps and written tokens end a try (agent.py), and the clock
+        # only if something hangs.
+        run: uv run python -u -m agentyard.cli eval --name ci --model "$NAME" --only "$TASK" --attempts "$ATTEMPTS" --minutes 75
+      - name: How fast, and how much room is left
+        if: always()
+        run: grep -E "prompt eval time|       eval time" model.log | tail -6; df -h / | tail -1; free -g | sed -n 2p; nproc
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with: { name: "try-${{ matrix.task }}-${{ matrix.round }}", path: runs/ci }

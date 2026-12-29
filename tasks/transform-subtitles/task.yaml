@@ -1,5 +1,5 @@
 category: transform
 prompt: |
   The subtitles in film.srt appear too late. Write fixed.srt in which every subtitle appears 7.25 seconds earlier.
-  A subtitle that would then end at or before the start of the film (00:00:00,000) is left out, and one that would only begin before it begins at
-  00:00:00,000. Number the remaining subtitles from 1 again. Do not change their text.
+  Leave out a subtitle only if it would then end at 00:00:00,000 or earlier. If it would begin before 00:00:00,000 but end later, keep it and let it
+  begin at 00:00:00,000. Number the subtitles from 1 again. Do not change their text.
