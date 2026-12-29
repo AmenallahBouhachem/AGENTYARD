@@ -11,7 +11,7 @@ from agentyard.sandbox import Sandbox, SandboxDied, SandboxError
 
 SYSTEM = """You solve tasks in a Linux sandbox. Your files are in /workspace. There is no internet access.
 Look at the files before you change anything, and check your result before you finish.
-When the task is done, reply with a short final answer and no tool call."""
+When you are done, reply with a short final answer and without a tool call."""
 
 
 class Stop(StrEnum):
