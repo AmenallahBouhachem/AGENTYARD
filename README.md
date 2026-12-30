@@ -12,7 +12,7 @@ warm pool, with its own kernel, no network, no credentials and hard limits. The 
 |---|---|
 | Start of a sandbox, median of 50 | **0.06 s** from the warm pool, 0.92 s for a new pod |
 | MiniCPM5-15B, pass@1 on 25 tasks | **76%** (95% interval 60% to 92%) |
-| Nanbeige4.3-3B, pass@1 on the same tasks | being measured |
+| Nanbeige4.3-3B, pass@1 on the same tasks | **36%** (95% interval 16% to 56%) |
 | A change that makes the agent worse | [red](https://github.com/AmenallahBouhachem/AGENTYARD/pull/3): -65 points (-85 to -43) |
 | A change that does not matter | [green](https://github.com/AmenallahBouhachem/AGENTYARD/pull/2): -2 points (-10 to +7) |
 | Attacks from inside a sandbox | 12 of 12 contained |
@@ -104,24 +104,45 @@ same pod without the network policy, because a blocked attack proves nothing if 
 
 ## Results
 
-25 of the 45 checked tasks, drawn at random within each category, one try each. One try was repeated,
-because a mistake in AgentYard had deleted its pod too early.
+25 of the 45 checked tasks, drawn at random within each category, one try each, with the same limits and the same 16K context for both models.
+One try of MiniCPM5 was repeated, because a mistake in AgentYard had deleted its pod too early.
 
-| | MiniCPM5-15B-A2.5B |
-|---|---|
-| Solved | 19 of 25 |
-| pass@1, 95% interval | 76%, 60% to 92% |
-| Data analysis, bug fixes, conversion, shell | 6 of 8, 5 of 7, 4 of 6, 4 of 4 |
-| Tokens per try, read and written | 59,000 |
-| The same at a price of $0.12 and $0.36 per million | $8.47 for 1,000 tries |
-| Build, machine | Q3_K_S, GitHub's free machines (4 processors, no GPU) |
-| Time per try, median and p95 | 23 min and 55 min |
+| | MiniCPM5-15B-A2.5B | Nanbeige4.3-3B |
+|---|---|---|
+| Solved | **19 of 25** | **9 of 25** |
+| pass@1, 95% interval | 76%, 60% to 92% | 36%, 16% to 56% |
+| Data analysis | 6 of 8 | 5 of 8 |
+| Bug fixes | 5 of 7 | 2 of 7 |
+| File conversion | 4 of 6 | 1 of 6 |
+| Shell work | 4 of 4 | 1 of 4 |
+| Tokens per try, read and written | 59,000 | 92,000 |
+| The same at a price of $0.12 and $0.36 per million | $8.47 for 1,000 tries | $12.62 for 1,000 tries |
+| Build | Q3_K_S | Q4_K_M |
+| Machine | GitHub's free machines (4 processors, no GPU) | the laptop below, on its GPU with 4 GB |
+| Time per try, median and p95 | 23 min and 55 min | 18 min and 28 min |
 
-The price is the median that [Artificial Analysis](https://artificialanalysis.ai/models/minicpm5-15b-a2-5b) compares this model with. Nobody was
-charged: the models ran locally. With so few tasks, only large differences between two models mean something.
+**MiniCPM5 is better by 40 points** (95% interval 20 to 60). It solved every task that Nanbeige solved, and 10 more.
 
-**What went wrong in the 6 failures:** three tries used up the 12,000 tokens without finishing, one ran out of steps, one filled its context with
-long output, and one missed a special case (`nan` as a temperature).
+**The times in this table cannot be compared,** because the machines differ. On the same laptop, over the 20 of these tasks that MiniCPM5 also
+finished there, the median was 5 minutes for MiniCPM5 (build IQ3_XXS) and 18 minutes for Nanbeige.
+
+The price is the median that [Artificial Analysis](https://artificialanalysis.ai/models/minicpm5-15b-a2-5b) compares MiniCPM5 with, used for both
+models. Nobody was charged: the models ran locally. With so few tasks, only large differences between two models mean something.
+
+**What went wrong**
+
+| How the failed tries ended | MiniCPM5 | Nanbeige |
+|---|---|---|
+| The conversation filled the 16K context | 1 | 9 |
+| 12,000 tokens written without finishing | 3 | 1 |
+| 25 steps used up | 1 | 1 |
+| A finished answer that was wrong | 1 | 5 |
+
+In 6 of the 9 tries where Nanbeige filled its context, it was mostly with its own work: 16 to 24 steps of writing a program and correcting
+it. In the other 3, a few long outputs were enough. A larger context might help it; that was not tried.
+
+**The 5 report tasks, scored by the judge,** are not part of pass@1. A report met every point of its list in 1 of 5 tries by MiniCPM5 and in 3 of
+10 by Nanbeige (two tries for each task, with a 12K context). That is too few to say which one writes better.
 
 ## What does the isolation cost?
 
